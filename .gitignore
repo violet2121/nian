@@ -1,0 +1,36 @@
+# ---------- Dependencies ----------
+node_modules/
+
+# ---------- Vite / uniapp dev cache ----------
+.vite/
+dist/
+build/
+.cache/
+.temp/
+
+# uniapp 构建产物（H5 / App / 小程序）
+unpackage/
+
+# ---------- IDE / OS ----------
+.DS_Store
+.Thumbs.db
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# ---------- Logs ----------
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ---------- Env ----------
+.env
+.env.local
+.env.*.local
