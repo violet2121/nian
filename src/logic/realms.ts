@@ -1,45 +1,108 @@
-export interface Realm {
+/**
+ * 境界体系（累计门槛模式）
+ * 默认值来自设计稿：修为为「累计」门槛，不是每级所需。
+ */
+
+export interface RealmStage {
   name: string
-  sub: string
-  need: number
+  /** 累计门槛 */
+  threshold: number
 }
 
-/** 境界体系：need 为升至下一境界所需「念」数 */
-export const REALMS: Realm[] = [
-  { name: '凡人期', sub: '心念初起 · 静待花开', need: 12 },
-  { name: '炼气期', sub: '气息渐稳 · 微光入怀', need: 20 },
-  { name: '筑基期', sub: '根骨初成 · 心有山海', need: 30 },
-  { name: '金丹期', sub: '内丹初凝 · 静水流深', need: 48 },
-  { name: '元婴期', sub: '神念出窍 · 云开月明', need: 72 },
-  { name: '化神期', sub: '与道合一 · 万念皆安', need: 9999 }
+/** 正向境界：累计修为门槛 */
+export const DEFAULT_REALMS: RealmStage[] = [
+  { name: '凡人', threshold: 0 },
+  { name: '炼气一层', threshold: 30 },
+  { name: '炼气二层', threshold: 80 },
+  { name: '炼气三层（气满）', threshold: 150 },
+  { name: '筑基', threshold: 350 },
+  { name: '结丹', threshold: 800 },
+  { name: '元婴', threshold: 1800 },
+  { name: '化神', threshold: 4000 },
+  { name: '炼虚及以上', threshold: 8000 }
 ]
 
-export interface RealmLocate {
-  /** 当前境界下标 */
+/** 魔修境界：魔气值（坏习惯扣分累计）阈值 */
+export const DEFAULT_DEMONS: RealmStage[] = [
+  { name: '入魔', threshold: 10 },
+  { name: '练欲', threshold: 25 },
+  { name: '化魔', threshold: 50 },
+  { name: '魔丹', threshold: 100 },
+  { name: '魔婴', threshold: 200 }
+]
+
+export interface RealmProgress {
   index: number
-  /** 当前境界的累计起点 */
-  start: number
-  /** 当前境界所需念数 */
-  need: number
-  /** 本境界内已累计念数 */
+  /** 当前称号 */
+  name: string
+  /** 当前阶段门槛 */
+  current: number
+  /** 下一阶段门槛，null 表示已至顶层 */
+  next: number | null
+  nextName: string | null
+  /** 距当前阶段已积累 */
   into: number
-  /** 进度百分比 0-100 */
+  /** 距下一阶段的跨度，null 表示已至顶层 */
+  span: number | null
+  /** 0-100 */
   percent: number
+  isMax: boolean
 }
 
-/** 根据累计念数定位当前境界与进度 */
-export function locate(total: number): RealmLocate {
-  const value = Math.max(0, total)
-  let acc = 0
-  for (let i = 0; i < REALMS.length; i++) {
-    const end = acc + REALMS[i].need
-    if (value < end || i === REALMS.length - 1) {
-      const into = value - acc
-      const percent = Math.max(0, Math.min(100, (into / REALMS[i].need) * 100))
-      return { index: i, start: acc, need: REALMS[i].need, into, percent }
-    }
-    acc = end
+/** 根据累计值定位所处阶段与进度 */
+export function locate(stages: RealmStage[], value: number): RealmProgress {
+  const list = stages.length ? stages : DEFAULT_REALMS
+  const v = Math.max(0, value)
+
+  let index = 0
+  for (let i = 0; i < list.length; i++) {
+    if (v >= list[i].threshold) index = i
+    else break
   }
-  const last = REALMS.length - 1
-  return { index: last, start: 0, need: REALMS[last].need, into: value, percent: 100 }
+
+  const cur = list[index]
+  const nxt = index + 1 < list.length ? list[index + 1] : null
+  const into = v - cur.threshold
+  const span = nxt ? Math.max(1, nxt.threshold - cur.threshold) : null
+  const percent = span ? Math.min(100, (into / span) * 100) : 100
+
+  return {
+    index,
+    name: cur.name,
+    current: cur.threshold,
+    next: nxt ? nxt.threshold : null,
+    nextName: nxt ? nxt.name : null,
+    into,
+    span,
+    percent,
+    isMax: !nxt
+  }
+}
+
+/** 魔气值对应的魔修境界，未达第一个阈值时返回 null */
+export function demonOf(stages: RealmStage[], magic: number): RealmStage | null {
+  let found: RealmStage | null = null
+  for (const s of stages) {
+    if (magic >= s.threshold) found = s
+  }
+  return found
+}
+
+/** 校验门槛：非负整数、严格递增 */
+export function validateStages(
+  stages: RealmStage[],
+  firstMustBeZero: boolean
+): string | null {
+  if (!stages.length) return '境界不能为空'
+  let prev = -1
+  for (let i = 0; i < stages.length; i++) {
+    const t = stages[i].threshold
+    if (!Number.isFinite(t) || !Number.isInteger(t) || t < 0) {
+      return `「${stages[i].name}」门槛需为非负整数`
+    }
+    if (firstMustBeZero && i === 0 && t !== 0) return '首个境界门槛必须为 0'
+    if (t <= prev) return '门槛需严格递增'
+    prev = t
+  }
+  return null
 }
