@@ -2,15 +2,21 @@
 import { computed, ref } from 'vue'
 import { useCultivationStore } from '@/stores/cultivation'
 import { useGoalsStore } from '@/stores/goals'
+import { useHistoryStore } from '@/stores/history'
+import { useSettingsStore } from '@/stores/settings'
 import { useThemeStore } from '@/stores/theme'
 import { skinOrder, skinMeta } from '@/theme/skins'
-import { templatesOf } from '@/logic/goals'
+import { INNER_MANTRA } from '@/logic/goals'
+import { demoOf } from '@/logic/demo'
 import type { SkinId } from '@/theme/types'
+import AppIcon from '@/components/ui/AppIcon.vue'
 
 const emit = defineEmits<{ (e: 'open-goals'): void }>()
 
 const cultivation = useCultivationStore()
 const goals = useGoalsStore()
+const history = useHistoryStore()
+const settings = useSettingsStore()
 const theme = useThemeStore()
 
 /* ---------------- 派生状态 ---------------- */
@@ -23,65 +29,79 @@ const realmSub = computed(() => {
   return `距「${p.nextName}」还需 ${(p.span || 0) - p.into} 念`
 })
 
-/* ---------------- 首页气泡：取用户数据前 3 项 ---------------- */
-const POS_HABIT = [
-  { x: 40, y: 28, fs: 15, r: -5, d: 0.2 },
-  { x: 68, y: 51, fs: 13.5, r: 4, d: 1.4 },
-  { x: 36, y: 73, fs: 15, r: -3, d: 2.3 }
-]
-const POS_GOAL = [
-  { x: 52, y: 26, fs: 15, r: -4, d: 0.4 },
-  { x: 26, y: 50, fs: 13.5, r: 3, d: 1.7 },
-  { x: 66, y: 73, fs: 14.5, r: -2, d: 1.1 }
-]
+/* ---------------- 首页气泡：取用户数据前 N 项 ---------------- */
+/** 气泡贴着圆环内侧顺时针排布（角度：0=右，90=下）
+ *  心魔：自左下角顺时针绕到右上方；目标：整体旋转 180°，两端点形成回旋对称 */
+const ARC_RADIUS = 44 // 气泡中心距圆心的半径，占圆直径的百分比
+const ARC_DELAY = [0.2, 1.4, 2.3, 0.6, 1.8]
+
+/** 按数量均分弧线；4 个以上时弧线更长，避免互相挤压 */
+function arcAngles(count: number, begin: number): number[] {
+  const span = count >= 4 ? 180 : 150
+  const start = count >= 4 ? begin - 5 : begin
+  if (count <= 1) return [start + span / 2]
+  return Array.from({ length: count }, (_, i) => start + (span * i) / (count - 1))
+}
 
 interface Bubble {
   key: string
   name: string
   delta: number
   sample: boolean
-  x: number
-  y: number
-  fs: number
-  r: number
+  triple: boolean
+  angle: number
   d: number
 }
 
 function buildBubbles(
   items: { id: string; name: string; sample?: boolean }[],
-  pos: typeof POS_HABIT,
+  begin: number,
   delta: number
 ): Bubble[] {
-  return items.slice(0, 3).map((it, i) => ({
+  const angles = arcAngles(items.length, begin)
+  return items.map((it, i) => ({
     key: it.id,
-    name: it.name,
+    // 按钮文字最多显示 3 个字
+    name: it.name.slice(0, 3),
     delta,
     sample: !!it.sample,
-    ...pos[i]
+    triple: it.name.length >= 3,
+    angle: angles[i],
+    d: ARC_DELAY[i % ARC_DELAY.length]
   }))
 }
 
 const habitBubbles = computed<Bubble[]>(() => {
-  const mine = goals.topHabits
-  if (mine.length) return buildBubbles(mine, POS_HABIT, -1)
-  return buildBubbles(
-    templatesOf('habit').slice(0, 3).map((t) => ({ id: 's-' + t.name, name: t.name, sample: true })),
-    POS_HABIT,
-    -1
-  )
+  const n = settings.habitCount
+  if (settings.demo) return buildBubbles(demoOf('habit', n), 140, -1)
+  // 没有真实心魔时不再用模板数据占位
+  return buildBubbles(goals.habits.slice(0, n), 140, -1)
 })
 
 const goalBubbles = computed<Bubble[]>(() => {
-  const mine = goals.topGoals
-  if (mine.length) return buildBubbles(mine, POS_GOAL, 1)
-  return buildBubbles(
-    templatesOf('goal').slice(0, 3).map((t) => ({ id: 's-' + t.name, name: t.name, sample: true })),
-    POS_GOAL,
-    1
-  )
+  const n = settings.goalCount
+  if (settings.demo) return buildBubbles(demoOf('goal', n), 320, 1)
+  // 没有真实目标时不再用模板数据占位
+  return buildBubbles(goals.goals.slice(0, n), 320, 1)
 })
 
-const usingSample = computed(() => !goals.topHabits.length || !goals.topGoals.length)
+/** 目标与心魔都为空时，引导用户去创建（演示模式除外） */
+const guideVisible = computed(
+  () =>
+    !settings.demo &&
+    !goals.goals.length &&
+    !goals.habits.length &&
+    !settings.guideDismissed
+)
+
+function startGuide() {
+  settings.dismissGuide()
+  emit('open-goals')
+}
+
+function dismissGuide() {
+  settings.dismissGuide()
+}
 
 /* ---------------- 动效状态 ---------------- */
 const bumping = ref(false)
@@ -91,6 +111,8 @@ const shaking = ref(false)
 interface Float {
   id: number
   delta: number
+  /** 飘字内容：目标为「名称+1」，心魔为 −1 */
+  label: string
   left: number
 }
 const minusFloats = ref<Float[]>([])
@@ -98,10 +120,18 @@ const plusFloats = ref<Float[]>([])
 let floatId = 0
 
 /* ---------------- 交互 ---------------- */
-function act(delta: number, side: 'plus' | 'minus') {
+/** 记录对应目标 / 心魔的累计分数（示例与演示数据不计入） */
+function trackScore(id?: string) {
+  if (!id || settings.demo) return
+  if (id.startsWith('s-') || id.startsWith('demo_')) return
+  const res = goals.bumpScore(id)
+  if (res) history.add({ type: res.type, name: res.name, count: res.score })
+}
+
+function act(delta: number, side: 'plus' | 'minus', id?: string, label?: string) {
   const prevIndex = cultivation.progress.index
 
-  if (delta < 0 && cultivation.total <= 0) {
+  if (delta < 0 && cultivation.viewTotal <= 0) {
     shaking.value = true
     setTimeout(() => (shaking.value = false), 400)
     return
@@ -109,6 +139,7 @@ function act(delta: number, side: 'plus' | 'minus') {
 
   const ok = cultivation.applyDelta(delta)
   if (!ok) return
+  trackScore(id)
 
   if (cultivation.progress.index > prevIndex) {
     bumping.value = true
@@ -119,13 +150,28 @@ function act(delta: number, side: 'plus' | 'minus') {
     setTimeout(() => (draining.value = false), 620)
   }
 
-  const f: Float = { id: ++floatId, delta, left: Math.round(Math.random() * 26 - 13) }
+  const f: Float = {
+    id: ++floatId,
+    delta,
+    label: label || (delta > 0 ? '+1' : '−1'),
+    left: Math.round(Math.random() * 26 - 13)
+  }
   if (side === 'plus') plusFloats.value.push(f)
   else minusFloats.value.push(f)
   setTimeout(() => {
     if (side === 'plus') plusFloats.value = plusFloats.value.filter((x) => x.id !== f.id)
     else minusFloats.value = minusFloats.value.filter((x) => x.id !== f.id)
   }, 950)
+}
+
+/** 目标侧：点圆圈任意空白处即给「内功」+1；心魔侧只有一个按钮时整圆可点 */
+function onOrbTap(side: 'minus' | 'plus') {
+  if (side === 'plus') {
+    act(1, 'plus', goals.inner.id, goals.inner.name + '+1')
+    return
+  }
+  if (habitBubbles.value.length !== 1) return
+  act(-1, 'minus', habitBubbles.value[0].key)
 }
 
 /* ---------------- 皮肤切换 ---------------- */
@@ -139,11 +185,11 @@ function pickSkin(id: SkinId) {
 }
 
 function bubbleStyle(it: Bubble) {
+  const rad = (it.angle * Math.PI) / 180
   return {
-    left: it.x + '%',
-    top: it.y + '%',
-    fontSize: it.fs + 'px',
-    transform: 'translate(-50%,-50%) rotate(' + it.r + 'deg)',
+    left: 50 + Math.cos(rad) * ARC_RADIUS + '%',
+    top: 50 + Math.sin(rad) * ARC_RADIUS + '%',
+    transform: 'translate(-50%,-50%)',
     animationDelay: it.d + 's'
   }
 }
@@ -161,18 +207,13 @@ function bubbleStyle(it: Bubble) {
         <text class="brand-name">一念之间</text>
       </view>
       <view class="top-right">
-        <view class="streak">
+        <!-- <view class="streak">
           <text>连续修行</text>
-          <text class="streak-num">{{ cultivation.streak }}</text>
+          <text class="streak-num">{{ cultivation.viewStreak }}</text>
           <text>天</text>
-        </view>
+        </view> -->
         <view class="theme-btn" @tap="toggleTheme">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M12 3a9 9 0 1 0 0 18c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.4-.3-.3-.5-.8-.5-1.3 0-1.1.9-2 2-2H17a5 5 0 0 0 5-5c0-3.5-3-6.3-6.8-6.3z" />
-            <circle cx="7.5" cy="12" r="1.2" />
-            <circle cx="10.5" cy="7.5" r="1.2" />
-            <circle cx="15" cy="8.5" r="1.2" />
-          </svg>
+          <AppIcon name="palette" :size="20" :color="theme.tokens.accentDeep" />
         </view>
       </view>
 
@@ -200,17 +241,21 @@ function bubbleStyle(it: Bubble) {
       </view>
 
       <view class="action-row">
-        <!-- 坏习惯 · 扣分 -->
+        <!-- 心魔 · 扣分 -->
         <view class="side">
-          <text class="side-label is-minus">−1</text>
-          <view class="orb orb-minus">
+          <view
+            class="orb orb-minus"
+            :class="{ 'is-many': habitBubbles.length >= 4 }"
+            @tap="onOrbTap('minus')"
+          >
+            <text class="orb-core is-minus">−1</text>
             <view
               v-for="it in habitBubbles"
               :key="it.key"
               class="item"
-              :class="{ sample: it.sample }"
+              :class="{ sample: it.sample, 'is-triple': it.triple }"
               :style="bubbleStyle(it)"
-              @tap="act(it.delta, 'minus')"
+              @tap.stop="act(it.delta, 'minus', it.key)"
             >
               {{ it.name }}
             </view>
@@ -220,54 +265,34 @@ function bubbleStyle(it: Bubble) {
               class="float down"
               :style="{ left: 'calc(50% + ' + f.left + 'px)' }"
             >
-              −1
+              {{ f.label }}
             </view>
           </view>
         </view>
 
-        <!-- 中间插画 -->
-        <view class="center-art">
-          <text class="art-label">修 为</text>
-          <svg viewBox="0 0 90 130" role="img" aria-label="太极起势插画">
-            <g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="40" cy="62" r="38" stroke-width="1.4" stroke-dasharray="2 9" opacity=".45" />
-              <circle cx="38" cy="23" r="9.2" />
-              <path d="M31 14.4c1.8-4.6 5.6-5.2 8-2.4" opacity=".85" />
-              <path d="M38 32.2v5" />
-              <path d="M38 37.2c1.3 9.8 1.1 19-.4 28.8" />
-              <path d="M35 42.6c-7.4.8-11.8 4.4-11.8 9.4 0 2.2 1.2 4 3 5.2" />
-              <path d="M25.4 58.4c1.4.6 2.8.4 4-.4" opacity=".8" />
-              <path d="M40.6 43.6c4.6 2 8.4 5 11.6 9.2" />
-              <path d="M52.2 52.8c3-2 5.8-3.6 8.4-5" />
-              <g transform="rotate(-10 68 48)">
-                <rect x="59.8" y="43.6" width="10.6" height="8.8" rx="3" />
-                <path d="M70.4 45.4l5.4-1.2M70.4 48l6 .4M70 50.6l5.2 1.6" opacity=".85" />
-                <path d="M60.4 52.4c-1.6.8-3 .6-4-.2" opacity=".8" />
-              </g>
-              <path d="M37.6 66c-3.8 13.4-7.8 26.8-10.8 41.2" />
-              <path d="M37.6 66c7.2 12 11.6 23.8 15.8 39.2" />
-              <path d="M26.8 107.2l-6 2" />
-              <path d="M53.4 105.2l6.6 3.4" />
-            </g>
-            <g fill="currentColor">
-              <circle cx="82.4" cy="35.6" r="1.8" opacity=".85" />
-              <circle cx="84.6" cy="46.6" r="1.2" opacity=".7" />
-              <circle cx="74.4" cy="31" r="1.1" opacity=".6" />
-            </g>
-          </svg>
+        <!-- 中间插画：点击直达目标管理 -->
+        <view class="center-art" @tap="emit('open-goals')">
+          <text class="art-label">心 法</text>
+          <view class="art-svg">
+            <AppIcon name="taiji" :w="68" :h="98" tone="accentDeep" />
+          </view>
         </view>
 
         <!-- 目标 · 加分 -->
         <view class="side">
-          <text class="side-label is-plus">+1</text>
-          <view class="orb orb-plus">
+          <view
+            class="orb orb-plus"
+            :class="{ 'is-many': goalBubbles.length >= 4 }"
+            @tap="onOrbTap('plus')"
+          >
+            <text class="orb-core is-plus">+1</text>
             <view
               v-for="it in goalBubbles"
               :key="it.key"
               class="item"
-              :class="{ sample: it.sample }"
+              :class="{ sample: it.sample, 'is-triple': it.triple }"
               :style="bubbleStyle(it)"
-              @tap="act(it.delta, 'plus')"
+              @tap.stop="act(it.delta, 'plus', it.key, it.name + '+1')"
             >
               {{ it.name }}
             </view>
@@ -277,15 +302,29 @@ function bubbleStyle(it: Bubble) {
               class="float up"
               :style="{ left: 'calc(50% + ' + f.left + 'px)' }"
             >
-              +1
+              {{ f.label }}
             </view>
           </view>
         </view>
       </view>
 
-      <view v-if="usingSample" class="sample-tip" @tap="emit('open-goals')">
-        <text class="sample-tip-text">当前为示例 · 点此添加你自己的目标</text>
-        <text class="sample-tip-arrow">›</text>
+      <view v-if="guideVisible" class="guide">
+        <view class="guide-hand">
+          <AppIcon name="hand-point" :size="42" tone="accentDeep" />
+        </view>
+        <view class="guide-bubble">
+          <text class="guide-text">快来设置目标吧！</text>
+          <view class="guide-actions">
+            <view class="guide-btn is-primary" @tap="startGuide">好的</view>
+            <view class="guide-btn" @tap="dismissGuide">不用了</view>
+          </view>
+        </view>
+      </view>
+
+      <!-- 内功咒语 -->
+      <view class="inner-line">
+        <text class="inner-tag">修炼</text>
+        <text class="inner-mantra">{{ INNER_MANTRA }}</text>
       </view>
 
       <!-- 进度卡 -->
@@ -304,7 +343,7 @@ function bubbleStyle(it: Bubble) {
           </text>
           <text class="pc-total">
             <text>累计 </text>
-            <text class="pc-b">{{ cultivation.total }}</text>
+            <text class="pc-b">{{ cultivation.viewTotal }}</text>
             <text> 念</text>
           </text>
         </view>
@@ -312,7 +351,12 @@ function bubbleStyle(it: Bubble) {
 
       <view class="hint">
         <view class="hint-dot" />
-        <text>每一次 +1，都是与自己的一次和解</text>
+        <view class="hint-texts">
+          <text>每一次 +1，都是与自己的一次和解</text>
+          <text v-if="cultivation.viewLastAt" class="hint-time">
+            上次修行 {{ cultivation.viewLastAt }}
+          </text>
+        </view>
       </view>
     </view>
   </view>
@@ -429,15 +473,12 @@ function bubbleStyle(it: Bubble) {
   box-shadow: 0 6px 16px -10px var(--n-shadow);
   color: var(--n-accentDeep);
 }
-.theme-btn svg {
-  width: 20px;
-  height: 20px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+/* 小程序右上角被微信胶囊占用，按钮整体左移避让 */
+/* #ifdef MP-WEIXIN */
+.top-right {
+  padding-right: 96px;
 }
+/* #endif */
 
 .theme-pop {
   position: absolute;
@@ -487,8 +528,8 @@ function bubbleStyle(it: Bubble) {
   flex-direction: column;
   align-items: center;
   justify-content: flex-start;
-  gap: 20px;
-  padding: 14px 14px 6px;
+  gap: 16px;
+  padding: 12px 14px 8px;
   overflow-y: auto;
   position: relative;
   z-index: 2;
@@ -498,6 +539,8 @@ function bubbleStyle(it: Bubble) {
   text-align: center;
   position: relative;
   flex: 0 0 auto;
+  /* 与底部自动外边距对称，使整块内容在剩余空间内垂直居中 */
+  margin-top: auto;
 }
 .eyebrow {
   display: block;
@@ -537,41 +580,47 @@ function bubbleStyle(it: Bubble) {
   color: var(--n-textFaint);
 }
 
-/* 左右气泡 */
+/* 左右气泡：上下间距按屏幕高度百分比，长屏短屏比例一致 */
 .action-row {
   width: 100%;
   flex: 0 0 auto;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 2px;
+  padding: 3vh 0 2.4vh;
 }
 .side {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
 }
-/* 大号 +1 / −1 */
-.side-label {
-  font-size: 30px;
+/* 圆心的 +1 / −1 */
+.orb-core {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 3;
+  transform: translate(-50%, -50%);
+  font-size: clamp(30px, 9.6vw, 36px);
   line-height: 1;
   font-weight: 800;
-  letter-spacing: -1px;
+  letter-spacing: -0.5px;
   font-variant-numeric: tabular-nums;
+  pointer-events: none;
 }
-.side-label.is-minus {
+.orb-core.is-minus {
   color: var(--n-secondaryDeep);
   text-shadow: 0 2px 10px var(--n-secondaryDim);
 }
-.side-label.is-plus {
-  color: var(--n-accentDeep);
-  text-shadow: 0 2px 12px var(--n-accentDim);
+.orb-core.is-plus {
+  color: var(--n-textOnAccent);
+  text-shadow: 0 2px 12px rgba(255, 255, 255, 0.55);
 }
 .orb {
   position: relative;
-  width: 132px;
-  height: 132px;
+  width: min(140px, 36vw);
+  height: min(140px, 36vw);
   border-radius: 50%;
 }
 .orb-plus {
@@ -589,30 +638,76 @@ function bubbleStyle(it: Bubble) {
 
 .item {
   position: absolute;
-  padding: 4px 9px;
+  z-index: 2;
+  min-width: 50px;
+  padding: 5px 10px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.44);
   box-shadow: 0 5px 12px -7px var(--n-shadow), inset 0 0 0 1px rgba(255, 255, 255, 0.5);
+  font-size: 14.5px;
   line-height: 1.2;
   letter-spacing: 0.3px;
+  text-align: center;
   white-space: nowrap;
   animation: bob 5.4s ease-in-out infinite;
   transition: background 0.2s ease, box-shadow 0.2s ease;
+}
+/* 3 个字：缩小字号与内边距，成品尺寸与 2 字按钮一致 */
+.item.is-triple {
+  padding: 4px 5px;
+  font-size: 12.5px;
+}
+/* 4~5 个按钮时整体收紧 */
+.orb.is-many .item {
+  min-width: 42px;
+  padding: 4px 7px;
+  font-size: 12.5px;
+}
+.orb.is-many .item.is-triple {
+  padding: 3px 4px;
+  font-size: 11.5px;
 }
 .item.sample {
   opacity: 0.62;
   border: 1px dashed rgba(255, 255, 255, 0.85);
 }
+/* 目标侧：加深文字、提亮气泡，提高对比度；整体略透；按钮略大于心魔侧 */
 .orb-plus .item {
-  color: var(--n-textOnAccent);
-  font-weight: 600;
+  min-width: 56px;
+  padding: 6px 11px;
+  font-size: 15.5px;
+  opacity: 0.8;
+  /* color: var(--n-text); */
+  color: #b37e33de;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.84);
+  box-shadow: 0 6px 14px -8px var(--n-shadow), inset 0 0 0 1px rgba(255, 255, 255, 0.9);
 }
+.orb-plus .item.is-triple {
+  padding: 5px 6px;
+  font-size: 13.5px;
+}
+.orb-plus.is-many .item {
+  min-width: 48px;
+  padding: 5px 8px;
+  font-size: 13.5px;
+}
+.orb-plus.is-many .item.is-triple {
+  padding: 4px 5px;
+  font-size: 12.5px;
+}
+/* 心魔侧：文字更浅、气泡更透，弱化视觉 */
 .orb-minus .item {
-  color: var(--n-secondaryDeep);
-  font-weight: 600;
+  color: var(--n-textFaint);
+  font-weight: 500;
+  background: rgba(255, 255, 255, 0.3);
+  box-shadow: 0 4px 10px -9px var(--n-shadow), inset 0 0 0 1px rgba(255, 255, 255, 0.32);
 }
 .item:active {
   background: rgba(255, 255, 255, 0.8);
+}
+.orb-minus .item:active {
+  background: rgba(255, 255, 255, 0.55);
 }
 @keyframes bob {
   0%, 100% { translate: 0 0; }
@@ -629,20 +724,19 @@ function bubbleStyle(it: Bubble) {
   gap: 4px;
   color: var(--n-accentDeep);
 }
+.center-art:active {
+  opacity: 0.68;
+}
 .art-label {
   font-size: 12px;
   letter-spacing: 4px;
   padding-left: 4px;
   color: var(--n-textFaint);
 }
-.center-art svg {
-  width: 68px;
-  height: auto;
-  display: block;
+.art-svg {
   margin-top: 2px;
   animation: artFloat 7s ease-in-out infinite;
-}
-@keyframes artFloat {
+}@keyframes artFloat {
   0%, 100% { translate: 0 0; }
   50% { translate: 0 -4px; }
 }
@@ -659,6 +753,7 @@ function bubbleStyle(it: Bubble) {
   transform: translate(-50%, 0);
 }
 .float.up {
+  font-size: 15px;
   color: var(--n-accentDeep);
   text-shadow: 0 0 10px var(--n-accentHair);
   animation: floatUp 0.95s cubic-bezier(0.22, 0.72, 0.3, 1) forwards;
@@ -679,25 +774,130 @@ function bubbleStyle(it: Bubble) {
 }
 
 /* 示例提示 */
-.sample-tip {
+/* 首次使用引导：Q 版手势指向中间的「心 法」入口 */
+.guide {
+  position: relative;
   flex: 0 0 auto;
+  width: 100%;
+  height: 86px;
+}
+/* 手势放在页面水平正中，正好位于「心 法」图标正下方，手指朝上 */
+.guide-hand {
+  position: absolute;
+  left: 41%;
+  top: -40px;
+  margin-left: -21px;
+  animation: guide-tap 1.3s ease-in-out infinite;
+}
+.guide-bubble {
+  position: absolute;
+  left: 42%;
+  top: -40px;
+  margin-left: 26px;
+  max-width: 170px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 13px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.28);
+  border: 1px solid var(--n-accentDim);
+  box-shadow: 0 12px 26px -20px var(--n-shadow);
+  animation: guide-in 0.45s ease-out both;
+}
+/* 对话框小尾巴：从左侧指向手势 */
+.guide-bubble::before,
+.guide-bubble::after {
+  content: '';
+  position: absolute;
+  top: 12px;
+  width: 0;
+  height: 0;
+  border-style: solid;
+}
+.guide-bubble::before {
+  left: -9px;
+  border-width: 9px 9px 9px 0;
+  border-color: transparent var(--n-accentDim) transparent transparent;
+}
+.guide-bubble::after {
+  left: -7.4px;
+  border-width: 8px 8px 8px 0;
+  border-color: transparent rgba(255, 255, 255, 0.28) transparent transparent;
+}
+.guide-text {
+  font-size: 16px;
+  letter-spacing: 0.8px;
+  color: var(--n-textOnAccent);
+}
+.guide-actions {
   display: flex;
   align-items: center;
-  gap: 4px;
-  margin-top: -6px;
-  padding: 6px 12px;
+  gap: 8px;
+}
+.guide-btn {
+  flex: 0 0 auto;
+  padding: 4px 14px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.5);
-  border: 1px dashed var(--n-border);
+  text-align: center;
+  white-space: nowrap;
+  font-size: 14px;
+  color: var(--n-textDim);
+  background: var(--n-bg);
+  border: 1px solid var(--n-border);
 }
-.sample-tip-text {
-  font-size: 11px;
-  letter-spacing: 0.6px;
-  color: var(--n-textFaint);
+.guide-btn.is-primary {
+  color: #fff;
+  /* color: var(--n-textOnAccent); */
+  background: var(--n-accentDeep);
+  border-color: var(--n-accentDeep);
 }
-.sample-tip-arrow {
-  font-size: 13px;
+@keyframes guide-tap {
+  0%,
+  100% {
+    transform: translateY(0) rotate(12deg);
+  }
+  50% {
+    transform: translateY(-13px) rotate(12deg);
+  }
+}
+@keyframes guide-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* 内功咒语：按钮区下方、进度条上方 */
+.inner-line {
+  flex: 0 0 auto;
+  max-width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 6px;
+}
+.inner-tag {
+  flex: 0 0 auto;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 9.5px;
+  letter-spacing: 1.2px;
   color: var(--n-accentDeep);
+  background: var(--n-accentDim);
+}
+.inner-mantra {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 11.5px;
+  line-height: 1.5;
+  letter-spacing: 0.8px;
+  color: var(--n-textFaint);
+  
 }
 
 /* 进度卡 */
@@ -775,7 +975,7 @@ function bubbleStyle(it: Bubble) {
 
 .hint {
   flex: 0 0 auto;
-  margin-top: auto;
+  margin-bottom: auto;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -790,5 +990,16 @@ function bubbleStyle(it: Bubble) {
   border-radius: 50%;
   background: linear-gradient(150deg, var(--n-accent), var(--n-secondary));
   opacity: 0.9;
+}
+.hint-texts {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.hint-time {
+  font-size: 10px;
+  letter-spacing: 0.8px;
+  opacity: 0.72;
+  font-variant-numeric: tabular-nums;
 }
 </style>

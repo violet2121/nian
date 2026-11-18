@@ -1,4 +1,5 @@
-/** 目标 / 坏习惯 数据模型与模板 */
+/** 目标 / 心魔 数据模型与模板 */
+import { nowText, toTimeText } from '@/utils/ui'
 
 export type GoalType = 'goal' | 'habit'
 
@@ -10,8 +11,10 @@ export interface GoalItem {
   /** 咒语：一句话鼓励 */
   mantra: string
   note: string
-  /** 新建时间戳（ms） */
-  createdAt: number
+  /** 新建时间：用户本地时间文本，如 2026-11-16 22:30:30 */
+  createdAt: string
+  /** 累计分数：该项被点按的次数 */
+  score: number
 }
 
 export const LIMITS = {
@@ -46,6 +49,24 @@ export function templatesOf(type: GoalType): GoalTemplate[] {
   return GOAL_TEMPLATES.filter((t) => t.type === type)
 }
 
+/* ---------------- 系统默认目标：内功 ---------------- */
+/** 内功不展示为首页小按钮：点击目标圆圈空白处即 +1 */
+export const INNER_ID = 'sys-inner'
+export const INNER_NAME = '内功'
+export const INNER_MANTRA = '每次克制心魔都是胜利！哪怕什么都不做'
+
+export function createInnerGoal(): GoalItem {
+  return {
+    id: INNER_ID,
+    type: 'goal',
+    name: INNER_NAME,
+    mantra: INNER_MANTRA,
+    note: '',
+    createdAt: nowText(),
+    score: 0
+  }
+}
+
 let seed = 0
 
 /** 唯一 id：时间戳 + 随机段 + 自增段 */
@@ -75,7 +96,8 @@ export function createGoal(input: {
     name: clampText(input.name.trim(), LIMITS.name),
     mantra: clampText((input.mantra || '').trim(), LIMITS.mantra),
     note: clampText((input.note || '').trim(), LIMITS.note),
-    createdAt: Date.now()
+    createdAt: nowText(),
+    score: 0
   }
 }
 
@@ -86,16 +108,21 @@ export function sanitizeGoal(raw: unknown): GoalItem | null {
   const type = o.type === 'habit' ? 'habit' : o.type === 'goal' ? 'goal' : null
   const name = typeof o.name === 'string' ? o.name.trim() : ''
   if (!type || !name) return null
-  const createdAt =
-    typeof o.createdAt === 'number' && Number.isFinite(o.createdAt) ? o.createdAt : Date.now()
   return {
     id: typeof o.id === 'string' && o.id ? o.id : uid(),
     type,
     name: clampText(name, LIMITS.name),
     mantra: clampText(typeof o.mantra === 'string' ? o.mantra : '', LIMITS.mantra),
     note: clampText(typeof o.note === 'string' ? o.note : '', LIMITS.note),
-    createdAt
+    createdAt: toTimeText(o.createdAt),
+    score: toScore(o.score)
   }
+}
+
+/** 分数：非负整数，缺失或非法时为 0 */
+export function toScore(raw: unknown): number {
+  const v = Math.round(Number(raw))
+  return Number.isFinite(v) && v > 0 ? v : 0
 }
 
 export interface ExportPayload {

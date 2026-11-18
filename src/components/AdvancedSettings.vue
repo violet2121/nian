@@ -3,7 +3,8 @@ import { ref } from 'vue'
 import { useSettingsStore } from '@/stores/settings'
 import { useCultivationStore } from '@/stores/cultivation'
 import { validateStages, type RealmStage } from '@/logic/realms'
-import { toast } from '@/utils/ui'
+import { confirmModal, toast } from '@/utils/ui'
+import AppIcon from '@/components/ui/AppIcon.vue'
 
 const emit = defineEmits<{ (e: 'back'): void }>()
 
@@ -27,7 +28,7 @@ function toStages(rows: DraftRow[]): RealmStage[] {
 }
 
 /** 保存前校验 + 二次提醒 */
-function onSave() {
+async function onSave() {
   const realms = toStages(draftRealms.value)
   const demons = toStages(draftDemons.value)
 
@@ -37,19 +38,17 @@ function onSave() {
     return
   }
 
-  uni.showModal({
+  const ok = await confirmModal({
     title: '确认修改',
     content: '境界门槛与魔修阈值修改后将立即影响首页称号与进度展示，且不会自动还原。确认保存吗？',
     confirmText: '确认保存',
-    cancelText: '再想想',
-    success: (res) => {
-      if (res.confirm) {
-        settings.save(realms, demons)
-        toast('已保存')
-        emit('back')
-      }
-    }
+    cancelText: '再想想'
   })
+  if (!ok) return
+
+  settings.save(realms, demons)
+  toast('已保存')
+  emit('back')
 }
 </script>
 
@@ -57,7 +56,7 @@ function onSave() {
   <view class="n-page">
     <view class="n-header">
       <view class="n-back" @tap="emit('back')">
-        <svg viewBox="0 0 24 24"><path d="M14.6 6 9 12l5.6 6" /></svg>
+        <AppIcon name="back" :size="18" tone="textDim" />
       </view>
       <text class="n-header-title">进阶设置</text>
       <text class="save-link" @tap="onSave">保存</text>
@@ -68,7 +67,7 @@ function onSave() {
       <view class="now n-card">
         <view class="now-item">
           <text class="now-label">当前修为</text>
-          <text class="now-value">{{ cultivation.total }}</text>
+          <text class="now-value">{{ cultivation.viewTotal }}</text>
         </view>
         <view class="now-line" />
         <view class="now-item">
@@ -78,7 +77,7 @@ function onSave() {
         <view class="now-line" />
         <view class="now-item">
           <text class="now-label">魔气值</text>
-          <text class="now-value is-danger">{{ cultivation.magic }}</text>
+          <text class="now-value is-danger">{{ cultivation.viewMagic }}</text>
         </view>
       </view>
 
@@ -86,13 +85,13 @@ function onSave() {
         <text class="warn-text">已入「{{ cultivation.demonName }}」，请及时回头</text>
       </view>
 
-      <!-- 正向境界 -->
+      <!-- 修仙 · 修为门槛（原「正向境界」，配色与魔修对调） -->
       <view class="sec-head">
-        <text class="n-sec-title">正向境界 · 累计修为门槛</text>
+        <text class="n-sec-title is-danger">修仙 · 修为门槛</text>
       </view>
       <view class="n-group">
         <view v-for="(row, i) in draftRealms" :key="row.name" class="n-row thr-row">
-          <text class="thr-name">{{ row.name }}</text>
+          <text class="thr-name is-danger">{{ row.name }}</text>
           <view class="thr-input">
             <input v-model="draftRealms[i].threshold" type="number" class="thr-field" />
           </view>
@@ -100,13 +99,13 @@ function onSave() {
       </view>
       <text class="hint">门槛为「累计修为」，需从 0 开始严格递增</text>
 
-      <!-- 魔修境界 -->
+      <!-- 魔修境界（配色与修仙对调） -->
       <view class="sec-head">
         <text class="n-sec-title">魔修境界 · 魔气值阈值</text>
       </view>
       <view class="n-group">
         <view v-for="(row, i) in draftDemons" :key="row.name" class="n-row thr-row">
-          <text class="thr-name is-danger">{{ row.name }}</text>
+          <text class="thr-name">{{ row.name }}</text>
           <view class="thr-input">
             <input v-model="draftDemons[i].threshold" type="number" class="thr-field" />
           </view>
@@ -197,6 +196,9 @@ function onSave() {
   color: var(--n-text);
 }
 .thr-name.is-danger {
+  color: var(--n-dangerDim);
+}
+.n-sec-title.is-danger {
   color: var(--n-dangerDim);
 }
 .thr-input {

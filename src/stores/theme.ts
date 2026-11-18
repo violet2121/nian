@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { skins, skinMeta } from '@/theme/skins'
-import { applyCssVars } from '@/theme/apply'
+import { applyCssVars, cssVarStyle } from '@/theme/apply'
 import type { SkinId, ThemeTokens } from '@/theme/types'
 
 const STORAGE_KEY = 'nian-theme'
@@ -23,6 +23,10 @@ export const useThemeStore = defineStore('theme', {
     },
     skinLabel(state): string {
       return skinMeta[state.skin].label
+    },
+    /** 小程序端绑在页面根节点的内联变量串（H5/App 由 :root 注入接管） */
+    varStyle(): string {
+      return cssVarStyle(this.tokens)
     }
   },
   actions: {

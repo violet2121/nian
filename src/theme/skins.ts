@@ -1,3 +1,11 @@
+/*
+ * @Author: violet21 contact@example.com
+ * @Date: 2026-11-17 20:34:14
+ * @LastEditors: violet21 contact@example.com
+ * @LastEditTime: 2026-11-19 00:30:23
+ * @FilePath: /nian/code/src/theme/skins.ts
+ * @Description: 
+ */
 import type { ThemeTokens, SkinId } from './types'
 
 /**
@@ -14,7 +22,7 @@ const warm: ThemeTokens = {
   accent: '#F5B94A',
   accentDeep: '#EDA23C',
   accentSoft: '#F9DCA6',
-  accentDim: 'rgba(245,185,74,0.16)',
+  accentDim: 'rgba(245,185,74,0.26)',
   accentHair: 'rgba(255,224,164,0.55)',
   secondary: '#B6DCC9',
   secondaryDeep: '#4E6D5D',

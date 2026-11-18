@@ -40,6 +40,15 @@ export function applyCssVars(tokens: ThemeTokens) {
   // #endif
 }
 
+/**
+ * 生成内联 CSS 变量声明串，如 `--n-bg:#FBF5EA;--n-text:#333`。
+ * 微信小程序没有 document，无法写 :root，改为把变量绑在页面根节点上，
+ * 由 WXSS 的自定义属性继承下发到所有子节点。
+ */
+export function cssVarStyle(tokens: ThemeTokens): string {
+  return KEYS.map((k) => `${VAR_PREFIX}${k}:${tokens[k]}`).join(';')
+}
+
 /** 生成 CSS 变量引用，如 var(--n-text) */
 export function cssVar(key: keyof ThemeTokens): string {
   return `var(${VAR_PREFIX}${key})`

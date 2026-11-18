@@ -1,0 +1,343 @@
+<script setup lang="ts">
+import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { useHistoryStore } from '@/stores/history'
+import { useGoalsStore } from '@/stores/goals'
+import ClearConfirmDialog from '@/components/ClearConfirmDialog.vue'
+import { exportTextFile, pickTextFile } from '@/utils/transfer'
+import { toast } from '@/utils/ui'
+import AppIcon from '@/components/ui/AppIcon.vue'
+
+const emit = defineEmits<{ (e: 'back'): void }>()
+
+const history = useHistoryStore()
+const goals = useGoalsStore()
+
+type Filter = 'all' | 'goal' | 'habit'
+const filter = ref<Filter>('all')
+
+const list = computed(() => {
+  if (filter.value === 'all') return history.records
+  return history.records.filter((r) => r.type === filter.value)
+})
+
+/* ---------------- 相对时间 ---------------- */
+const now = ref(Date.now())
+let timer: ReturnType<typeof setInterval> | null = null
+
+onMounted(() => {
+  timer = setInterval(() => (now.value = Date.now()), 30000)
+})
+onUnmounted(() => {
+  if (timer) clearInterval(timer)
+})
+
+/** 距今多久：刚刚 / xx分钟前 / xx小时前 / xx天前 */
+function agoText(at: string): string {
+  const t = new Date(at.replace(/-/g, '/')).getTime()
+  if (!Number.isFinite(t)) return ''
+  const diff = now.value - t
+  if (diff < 60000) return '刚刚'
+  const minutes = Math.floor(diff / 60000)
+  if (minutes < 60) return `${minutes}分钟前`
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) return `${hours}小时前`
+  return `${Math.floor(hours / 24)}天前`
+}
+
+/* ---------------- 导入导出 ---------------- */
+function exportFileName() {
+  const d = new Date()
+  const p = (n: number) => String(n).padStart(2, '0')
+  return `nian-history-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.json`
+}
+
+async function onExport() {
+  if (!history.count) {
+    toast('还没有可导出的记录')
+    return
+  }
+  try {
+    await exportTextFile(exportFileName(), history.exportJson())
+    toast(`已导出 ${history.count} 条记录`)
+  } catch (e: any) {
+    toast(e?.message || '导出失败')
+  }
+}
+
+async function onImport() {
+  try {
+    const text = await pickTextFile()
+    const res = history.importJson(text)
+    if (res.error) {
+      toast(res.error)
+      return
+    }
+    toast(
+      res.skipped ? `导入 ${res.added} 条，跳过 ${res.skipped} 条重复` : `导入 ${res.added} 条`
+    )
+  } catch (e: any) {
+    toast(e?.message || '导入失败')
+  }
+}
+
+/* ---------------- 清除记录 ---------------- */
+const clearOpen = ref(false)
+
+function onClear() {
+  if (!history.count) {
+    toast('还没有修炼记录')
+    return
+  }
+  clearOpen.value = true
+}
+
+function doClear() {
+  history.clear()
+  // 序号与目标累计次数同步归零，重新从 1 开始记录
+  goals.resetScores()
+  filter.value = 'all'
+  toast('已清除修炼记录')
+}
+</script>
+
+<template>
+  <view class="n-page">
+    <view class="n-header">
+      <view class="head-left">
+        <view class="n-back" @tap="emit('back')">
+          <AppIcon name="back" :size="18" tone="textDim" />
+        </view>
+      </view>
+      <text class="n-header-title is-center">修炼轨迹</text>
+      <view class="head-right">
+        <text class="head-count">{{ history.count }} 条</text>
+        <view class="head-clear" @tap="onClear">
+          <AppIcon name="trash" :size="18" tone="textDim" />
+        </view>
+      </view>
+    </view>
+
+    <view class="n-body">
+      <!-- 导入导出：返回下方、列表上方 -->
+      <view class="tool-row">
+        <view class="tool-btn" @tap="onImport">导入</view>
+        <view class="tool-btn" @tap="onExport">导出</view>
+      </view>
+
+      <!-- 筛选 -->
+      <view class="filters">
+        <view class="filter-chip" :class="{ active: filter === 'all' }" @tap="filter = 'all'">
+          全部
+        </view>
+        <view class="filter-chip" :class="{ active: filter === 'goal' }" @tap="filter = 'goal'">
+          目标
+        </view>
+        <view
+          class="filter-chip is-habit"
+          :class="{ active: filter === 'habit' }"
+          @tap="filter = 'habit'"
+        >
+          心魔
+        </view>
+      </view>
+
+      <!-- 记录列表：最新在最上面 -->
+      <view v-if="!list.length" class="n-empty">
+        <text class="n-empty-title">还没有修炼记录</text>
+        <text class="n-empty-desc">回到首页点一次 +1 / −1，这里就会留下痕迹</text>
+      </view>
+
+      <view v-else class="rec-list">
+        <view v-for="r in list" :key="r.id" class="rec-row" :class="r.type">
+          <view class="rec-top">
+            <view class="rec-dot" />
+            <text class="rec-name">{{ r.name }}</text>
+            <text class="rec-count">{{ r.count }}</text>
+          </view>
+          <view class="rec-bottom">
+            <text class="rec-time">{{ r.at }}</text>
+            <text class="rec-ago">{{ agoText(r.at) }}</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 输入确认 -->
+    <ClearConfirmDialog
+      v-model:visible="clearOpen"
+      title="清除修炼记录"
+      :desc="`此操作会删除全部 ${history.count} 条记录，并把目标与心魔的累计次数归零，且不可恢复。`"
+      @confirm="doClear"
+    />
+  </view>
+</template>
+
+<style scoped>
+.head-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.n-header {
+  position: relative;
+}
+.n-header-title.is-center {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.head-count {
+  font-size: 11px;
+  letter-spacing: 0.8px;
+  color: var(--n-textFaint);
+}
+.head-right {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.head-clear {
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  color: var(--n-textDim);
+}
+.head-clear:active {
+  background: rgba(255, 255, 255, 0.62);
+}
+
+/* 小程序右上角被微信胶囊占用，清理按钮左移避让 */
+/* #ifdef MP-WEIXIN */
+.head-right {
+  margin-right: 96px;
+}
+/* #endif */
+
+/* 导入 / 导出 */
+.tool-row {
+  display: flex;
+  gap: 10px;
+  padding: 2px 0 2px;
+}
+.tool-btn {
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: var(--n-accentDim);
+  font-size: 12px;
+  letter-spacing: 1px;
+  color: var(--n-accentDeep);
+}
+.tool-btn:active {
+  background: var(--n-accentSoft);
+}
+
+/* 筛选 */
+.filters {
+  display: flex;
+  gap: 8px;
+  margin: 14px 0 12px;
+}
+.filter-chip {
+  padding: 7px 18px;
+  border-radius: 999px;
+  border: 1px solid var(--n-border);
+  background: rgba(255, 255, 255, 0.55);
+  font-size: 12px;
+  letter-spacing: 1.2px;
+  color: var(--n-textDim);
+}
+.filter-chip.active {
+  border-color: var(--n-accentDeep);
+  background: var(--n-accentSoft);
+  color: var(--n-accentDeep);
+  font-weight: 600;
+}
+.filter-chip.is-habit.active {
+  border-color: var(--n-secondaryDeep);
+  background: var(--n-secondaryDim);
+  color: var(--n-secondaryDeep);
+}
+
+/* 记录列表 */
+.rec-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.rec-row {
+  display: flex;
+  flex-direction: column;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, var(--n-surface), var(--n-bg));
+  border: 1px solid var(--n-border);
+  box-shadow: 0 10px 22px -22px var(--n-shadow);
+}
+.rec-top {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+.rec-dot {
+  flex: 0 0 8px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.rec-row.goal .rec-dot {
+  background: var(--n-accentDeep);
+  box-shadow: 0 0 0 3px var(--n-accentDim);
+}
+.rec-row.habit .rec-dot {
+  background: var(--n-secondaryDeep);
+  box-shadow: 0 0 0 3px var(--n-secondaryDim);
+}
+.rec-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  color: var(--n-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rec-count {
+  flex: 0 0 auto;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.rec-row.goal .rec-count {
+  color: var(--n-accentDeep);
+}
+.rec-row.habit .rec-count {
+  color: var(--n-secondaryDeep);
+}
+/* 底部一行：左绝对时间，右相对时间 */
+.rec-bottom {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 7px;
+  padding-left: 19px;
+}
+.rec-time {
+  font-size: 10.5px;
+  letter-spacing: 0.5px;
+  color: var(--n-textFaint);
+  font-variant-numeric: tabular-nums;
+}
+.rec-ago {
+  flex: 0 0 auto;
+  font-size: 10.5px;
+  letter-spacing: 0.5px;
+  color: var(--n-textDim);
+}
+</style>

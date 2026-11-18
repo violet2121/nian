@@ -22,13 +22,12 @@ export const DEFAULT_REALMS: RealmStage[] = [
   { name: '炼虚及以上', threshold: 8000 }
 ]
 
-/** 魔修境界：魔气值（坏习惯扣分累计）阈值 */
+/** 魔修境界：魔气值（心魔扣分累计）阈值 */
 export const DEFAULT_DEMONS: RealmStage[] = [
-  { name: '入魔', threshold: 10 },
-  { name: '练欲', threshold: 25 },
+  { name: '魔气入侵', threshold: 10 },
+  { name: '入魔', threshold: 25 },
   { name: '化魔', threshold: 50 },
-  { name: '魔丹', threshold: 100 },
-  { name: '魔婴', threshold: 200 }
+  { name: '魔王', threshold: 100 }
 ]
 
 export interface RealmProgress {

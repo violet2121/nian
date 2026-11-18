@@ -1,41 +1,43 @@
 {
-  "name": "一念之间",
-  "appid": "",
-  "description": "一念之间 · 修仙打卡",
-  "versionName": "1.0.0",
-  "versionCode": "100",
-  "transformPx": false,
-  "vueVersion": "3",
-  "app-plus": {
-    "usingComponents": true,
-    "nvueStyleCompiler": "uni-app",
-    "compilerVersion": 3,
-    "splashscreen": {
-      "alwaysShowBeforeRender": true,
-      "waiting": true,
-      "autoclose": true,
-      "delay": 0
+    "name" : "一念之间",
+    "appid" : "__UNI__380E375",
+    "description" : "一念之间 · 修仙打卡",
+    "versionName" : "1.0.0",
+    "versionCode" : "100",
+    "transformPx" : false,
+    "vueVersion" : "3",
+    "app-plus" : {
+        "usingComponents" : true,
+        "nvueStyleCompiler" : "uni-app",
+        "compilerVersion" : 3,
+        "splashscreen" : {
+            "alwaysShowBeforeRender" : true,
+            "waiting" : true,
+            "autoclose" : true,
+            "delay" : 0
+        },
+        "modules" : {},
+        "distribute" : {
+            "android" : {
+                "permissions" : []
+            },
+            "ios" : {},
+            "sdkConfigs" : {}
+        }
     },
-    "modules": {},
-    "distribute": {
-      "android": { "permissions": [] },
-      "ios": {},
-      "sdkConfigs": {}
-    }
-  },
-  "quickapp": {},
-  "mp-weixin": {
-    "appid": "",
-    "setting": {
-      "urlCheck": false,
-      "es6": true
+    "quickapp" : {},
+    "mp-weixin" : {
+        "appid" : "wx0000000000000000",
+        "setting" : {
+            "urlCheck" : false,
+            "es6" : true
+        },
+        "usingComponents" : true
     },
-    "usingComponents": true
-  },
-  "h5": {
-    "title": "一念之间",
-    "router": {
-      "mode": "hash"
+    "h5" : {
+        "title" : "一念之间",
+        "router" : {
+            "mode" : "hash"
+        }
     }
-  }
 }

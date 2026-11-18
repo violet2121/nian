@@ -1,3 +1,9 @@
+/* 微信小程序的 WXSS 不支持通配符选择器 `*` 与 `::backdrop`，
+   Tailwind v3.4 的 base 层固定会输出这两个块，导致 app.wxss 编译失败。
+   本项目没有使用 transform / shadow / filter 类（base 层只为它们提供 --tw-* 默认值），
+   因此小程序端跳过 base 层，H5 / App 保持原样。 */
+/* #ifndef MP-WEIXIN */
 @tailwind base;
+/* #endif */
 @tailwind components;
 @tailwind utilities;

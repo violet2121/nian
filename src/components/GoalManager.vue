@@ -1,12 +1,19 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue'
 import { useGoalsStore } from '@/stores/goals'
+import { MAX_HOME_COUNT, useSettingsStore } from '@/stores/settings'
 import { LIMITS, templatesOf, type GoalItem, type GoalType } from '@/logic/goals'
-import { formatDate, toast } from '@/utils/ui'
+import { confirmModal, toast } from '@/utils/ui'
+import { exportTextFile, pickTextFile } from '@/utils/transfer'
+import ClearConfirmDialog from '@/components/ClearConfirmDialog.vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
 
 const emit = defineEmits<{ (e: 'back'): void }>()
 
 const goals = useGoalsStore()
+const settings = useSettingsStore()
+/** 首页展示设置弹层 */
+const settingOpen = ref(false)
 
 /* ---------------- 拖动排序 ---------------- */
 /** 行高 62 + 间距 10 */
@@ -82,7 +89,7 @@ function isDragging(type: GoalType, id: string) {
 /* ---------------- 表单 ---------------- */
 const sheetOpen = ref(false)
 const editingId = ref('')
-const editingCreatedAt = ref(0)
+const editingCreatedAt = ref('')
 const form = reactive({
   type: 'goal' as GoalType,
   name: '',
@@ -94,7 +101,7 @@ const templateList = computed(() => templatesOf(form.type))
 
 function resetForm() {
   editingId.value = ''
-  editingCreatedAt.value = 0
+  editingCreatedAt.value = ''
   form.type = 'goal'
   form.name = ''
   form.mantra = ''
@@ -151,80 +158,111 @@ function saveForm() {
   sheetOpen.value = false
 }
 
-function removeCurrent() {
+async function removeCurrent() {
   if (!editingId.value) return
-  uni.showModal({
+  const ok = await confirmModal({
     title: '删除确认',
     content: '删除后该目标将从列表与首页移除，是否继续？',
-    confirmText: '删除',
-    cancelText: '取消',
-    success: (res) => {
-      if (res.confirm) {
-        goals.remove(editingId.value)
-        sheetOpen.value = false
-        toast('已删除')
-      }
-    }
+    confirmText: '删除'
   })
+  if (!ok) return
+  goals.remove(editingId.value)
+  sheetOpen.value = false
+  toast('已删除')
 }
 
-/* ---------------- 导入导出 ---------------- */
-const importOpen = ref(false)
-const importText = ref('')
-
-function onExport() {
-  const json = goals.exportJson()
-  uni.setClipboardData({
-    data: json,
-    success: () => toast(`已复制 ${goals.count} 项到剪贴板`),
-    fail: () => toast('复制失败，请检查剪贴板权限')
-  })
+/** 内功为系统目标，不可编辑与删除 */
+function onInnerTap() {
+  toast('内功是系统目标，不可修改或删除')
 }
 
-function doImport() {
-  const res = goals.importJson(importText.value)
-  if (res.error) {
-    toast(res.error)
+/* ---------------- 导入导出（真实文件） ---------------- */
+function exportFileName() {
+  const d = new Date()
+  const p = (n: number) => String(n).padStart(2, '0')
+  return `nian-goals-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.json`
+}
+
+async function onExport() {
+  if (!goals.count) {
+    toast('还没有可导出的内容')
     return
   }
-  importOpen.value = false
-  importText.value = ''
-  toast(res.skipped ? `导入 ${res.added} 项，跳过 ${res.skipped} 项重复` : `导入 ${res.added} 项`)
+  try {
+    await exportTextFile(exportFileName(), goals.exportJson())
+    toast(`已导出 ${goals.count} 项`)
+  } catch (e: any) {
+    toast(e?.message || '导出失败')
+  }
+}
+
+async function onImport() {
+  try {
+    const text = await pickTextFile()
+    const res = goals.importJson(text)
+    if (res.error) {
+      toast(res.error)
+      return
+    }
+    toast(
+      res.skipped ? `导入 ${res.added} 项，跳过 ${res.skipped} 项重复` : `导入 ${res.added} 项`
+    )
+  } catch (e: any) {
+    toast(e?.message || '导入失败')
+  }
+}
+
+/* ---------------- 清除所有目标 ---------------- */
+const clearGoalsOpen = ref(false)
+
+async function askClearGoals() {
+  if (!goals.count) {
+    toast('还没有可清除的目标')
+    return
+  }
+  clearGoalsOpen.value = true
+}
+
+function doClearGoals() {
+  goals.clear()
+  settingOpen.value = false
+  toast('已清除目标与心魔')
 }
 </script>
 
 <template>
   <view class="n-page">
     <view class="n-header">
-      <view class="n-back" @tap="emit('back')">
-        <svg viewBox="0 0 24 24"><path d="M14.6 6 9 12l5.6 6" /></svg>
+      <view class="head-left">
+        <view class="n-back" @tap="emit('back')">
+          <AppIcon name="back" :size="18" tone="textDim" />
+        </view>
       </view>
-      <text class="n-header-title">目标管理</text>
-      <view class="head-actions">
-        <text class="head-action" @tap="importOpen = true">导入</text>
-        <text class="head-action" @tap="onExport">导出</text>
+      <text class="n-header-title is-center">目标管理</text>
+      <view class="head-right" @tap="settingOpen = true">
+        <AppIcon name="gear" :size="19" tone="textDim" />
       </view>
     </view>
 
     <view class="n-body">
+      <!-- 导入导出：返回图标下方、列表上方 -->
+      <view class="tool-row">
+        <view class="tool-btn" @tap="onImport">导入</view>
+        <view class="tool-btn" @tap="onExport">导出</view>
+      </view>
+
+
       <!-- 空状态引导 -->
       <view v-if="!goals.count" class="n-empty">
         <view class="empty-art">
-          <svg viewBox="0 0 120 96">
-            <ellipse cx="60" cy="82" rx="40" ry="6" fill="currentColor" opacity=".08" />
-            <rect x="24" y="26" width="72" height="46" rx="12" fill="none" stroke="currentColor" stroke-width="1.6" opacity=".5" />
-            <path d="M24 40h72" stroke="currentColor" stroke-width="1.4" opacity=".35" />
-            <path d="M42 18h36" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity=".45" />
-            <circle cx="60" cy="54" r="11" fill="none" stroke="currentColor" stroke-width="1.6" opacity=".7" />
-            <path d="M60 49v10M55 54h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity=".8" />
-          </svg>
+          <AppIcon name="empty-goals" :w="120" :h="96" tone="accentDeep" />
         </view>
-        <text class="n-empty-title">还没有任何目标</text>
-        <text class="n-empty-desc">把想改掉的坏习惯、想养成的目标写下来</text>
+        <text class="n-empty-title">还没有添加目标</text>
+        <text class="n-empty-desc">把想改掉的心魔、想养成的目标写下来</text>
         <text class="n-empty-desc">每完成一次，就在首页点一次 +1</text>
         <view class="empty-actions">
           <view class="n-btn empty-btn" @tap="openCreate('goal')">添加目标</view>
-          <view class="n-btn-ghost empty-btn" @tap="openCreate('habit')">记录坏习惯</view>
+          <view class="n-btn-ghost empty-btn" @tap="openCreate('habit')">记录心魔</view>
         </view>
       </view>
 
@@ -240,23 +278,15 @@ function doImport() {
           <text class="sec-empty-link" @tap="openCreate('goal')">+ 添加</text>
         </view>
         <view v-else class="goal-list">
-          <view
-            v-for="(it, i) in goals.goals"
-            :key="it.id"
-            class="goal-row"
-            :class="{ dragging: isDragging('goal', it.id) }"
-            :style="rowStyle('goal', i, it.id)"
-            @touchstart="onTouchStart($event, 'goal', i, it)"
-            @touchmove.stop="onTouchMove"
-            @touchend="onTouchEnd"
-            @touchcancel="onTouchEnd"
-            @tap="openEdit(it)"
-          >
-            <view class="row-index" :class="{ top: i < 3 }">{{ i + 1 }}</view>
+          <view v-for="(it, i) in goals.goals" :key="it.id" class="goal-row"
+            :class="{ dragging: isDragging('goal', it.id) }" :style="rowStyle('goal', i, it.id)"
+            @touchstart="onTouchStart($event, 'goal', i, it)" @touchmove.stop="onTouchMove" @touchend="onTouchEnd"
+            @touchcancel="onTouchEnd" @tap="openEdit(it)">
+            <view class="row-index" :class="{ top: i < settings.goalCount }">{{ i + 1 }}</view>
             <view class="row-main">
               <view class="row-line">
                 <text class="row-name">{{ it.name }}</text>
-                <text v-if="i < 3" class="row-badge">首页</text>
+                <text class="row-badge">{{ it.score }}</text>
               </view>
               <text class="row-mantra">{{ it.mantra || '尚未写下咒语' }}</text>
             </view>
@@ -264,33 +294,25 @@ function doImport() {
           </view>
         </view>
 
-        <!-- 坏习惯 -->
+        <!-- 心魔 -->
         <view class="sec-head">
-          <text class="n-sec-title">坏习惯 · {{ goals.habits.length }}</text>
+          <text class="n-sec-title">心魔 · {{ goals.habits.length }}</text>
           <text class="sec-tip">长按拖动排序</text>
         </view>
         <view v-if="!goals.habits.length" class="sec-empty">
-          <text class="sec-empty-text">还没有坏习惯</text>
+          <text class="sec-empty-text">还没有心魔</text>
           <text class="sec-empty-link" @tap="openCreate('habit')">+ 添加</text>
         </view>
         <view v-else class="goal-list">
-          <view
-            v-for="(it, i) in goals.habits"
-            :key="it.id"
-            class="goal-row"
-            :class="{ dragging: isDragging('habit', it.id) }"
-            :style="rowStyle('habit', i, it.id)"
-            @touchstart="onTouchStart($event, 'habit', i, it)"
-            @touchmove.stop="onTouchMove"
-            @touchend="onTouchEnd"
-            @touchcancel="onTouchEnd"
-            @tap="openEdit(it)"
-          >
-            <view class="row-index is-habit" :class="{ top: i < 3 }">{{ i + 1 }}</view>
+          <view v-for="(it, i) in goals.habits" :key="it.id" class="goal-row"
+            :class="{ dragging: isDragging('habit', it.id) }" :style="rowStyle('habit', i, it.id)"
+            @touchstart="onTouchStart($event, 'habit', i, it)" @touchmove.stop="onTouchMove" @touchend="onTouchEnd"
+            @touchcancel="onTouchEnd" @tap="openEdit(it)">
+            <view class="row-index is-habit" :class="{ top: i < settings.habitCount }">{{ i + 1 }}</view>
             <view class="row-main">
               <view class="row-line">
                 <text class="row-name">{{ it.name }}</text>
-                <text v-if="i < 3" class="row-badge is-habit">首页</text>
+                <text class="row-badge is-habit">{{ it.score }}</text>
               </view>
               <text class="row-mantra">{{ it.mantra || '尚未写下咒语' }}</text>
             </view>
@@ -298,13 +320,30 @@ function doImport() {
           </view>
         </view>
 
-        <text class="list-foot">每类前 3 项会显示在首页圆圈按钮上</text>
+        <view class="sec-head">
+          <text class="n-sec-title">系统目标</text>
+        </view>
+        <view class="goal-row is-inner" @tap="onInnerTap">
+          <view class="row-index top is-inner">功</view>
+          <view class="row-main">
+            <view class="row-line">
+              <text class="row-name">{{ goals.inner.name }}</text>
+              <text class="row-badge">默认目标</text>
+              <text class="row-badge">{{ goals.inner.score }}</text>
+            </view>
+            <text class="row-mantra">{{ goals.inner.mantra }}</text>
+          </view>
+        </view>
+
+        <text class="list-foot">
+          首页显示目标 {{ settings.goalCount }} 项 · 心魔 {{ settings.habitCount }} 项
+        </text>
       </template>
     </view>
 
     <!-- 新增按钮 -->
     <view v-if="goals.count" class="fab-bar">
-      <view class="n-btn" @tap="openCreate('goal')">添加目标 / 坏习惯</view>
+      <view class="n-btn" @tap="openCreate('goal')">添加目标 / 心魔</view>
     </view>
 
     <!-- 新增 / 编辑 -->
@@ -319,19 +358,17 @@ function doImport() {
           <!-- 类型 -->
           <view class="type-row">
             <view class="n-chip" :class="{ 'is-active': form.type === 'goal' }" @tap="switchType('goal')">目标 +1</view>
-            <view class="n-chip" :class="{ 'is-active': form.type === 'habit' }" @tap="switchType('habit')">坏习惯 −1</view>
+            <view class="n-chip is-habit" :class="{ 'is-active': form.type === 'habit' }" @tap="switchType('habit')">
+              心魔 −1
+            </view>
           </view>
 
           <!-- 模板 -->
           <text class="n-sec-title">快速选择</text>
           <view class="chip-wrap">
-            <view
-              v-for="t in templateList"
-              :key="t.name"
-              class="n-chip"
-              :class="{ 'is-active': form.name === t.name }"
-              @tap="useTemplate(t.name, t.mantra)"
-            >
+            <view v-for="t in templateList" :key="t.name" class="n-chip"
+              :class="{ 'is-active': form.name === t.name, 'is-habit': form.type === 'habit' }"
+              @tap="useTemplate(t.name, t.mantra)">
               {{ t.name }}
             </view>
           </view>
@@ -343,12 +380,7 @@ function doImport() {
               <text class="n-count">{{ form.name.length }}/{{ LIMITS.name }}</text>
             </view>
             <view class="n-input">
-              <input
-                v-model="form.name"
-                :maxlength="LIMITS.name"
-                placeholder="如：熬夜"
-                placeholder-class="n-ph"
-              />
+              <input v-model="form.name" :maxlength="LIMITS.name" placeholder="如：熬夜" placeholder-class="n-ph" />
             </view>
           </view>
 
@@ -359,12 +391,8 @@ function doImport() {
               <text class="n-count">{{ form.mantra.length }}/{{ LIMITS.mantra }}</text>
             </view>
             <view class="n-input">
-              <input
-                v-model="form.mantra"
-                :maxlength="LIMITS.mantra"
-                placeholder="如：早睡，是最好的修行"
-                placeholder-class="n-ph"
-              />
+              <input v-model="form.mantra" :maxlength="LIMITS.mantra" placeholder="如：早睡，是最好的修行"
+                placeholder-class="n-ph" />
             </view>
           </view>
 
@@ -375,17 +403,12 @@ function doImport() {
               <text class="n-count">{{ form.note.length }}/{{ LIMITS.note }}</text>
             </view>
             <view class="n-textarea">
-              <textarea
-                v-model="form.note"
-                :maxlength="LIMITS.note"
-                placeholder="写下为什么要改掉它，或具体做法"
-                placeholder-class="n-ph"
-                :auto-height="true"
-              />
+              <textarea v-model="form.note" :maxlength="LIMITS.note" placeholder="写下为什么要改掉它，或具体做法"
+                placeholder-class="n-ph" :auto-height="true" />
             </view>
           </view>
 
-          <text v-if="editingId" class="edit-meta">创建于 {{ formatDate(editingCreatedAt) }}</text>
+          <text v-if="editingId" class="edit-meta">创建于 {{ editingCreatedAt }}</text>
         </scroll-view>
 
         <view class="n-sheet-foot">
@@ -395,44 +418,219 @@ function doImport() {
       </view>
     </view>
 
-    <!-- 导入 -->
-    <view v-if="importOpen" class="n-mask" @tap="importOpen = false">
-      <view class="n-sheet" @tap.stop>
+    <!-- 首页展示设置 -->
+    <view v-if="settingOpen" class="n-mask" @tap="settingOpen = false">
+      <view class="n-sheet pb-10" @tap.stop>
         <view class="n-sheet-head">
-          <text class="n-sheet-title">导入 JSON</text>
-          <text class="n-sheet-close" @tap="importOpen = false">关闭</text>
+          <text class="n-sheet-title">设置</text>
+          <text class="n-sheet-close" @tap="settingOpen = false">关闭</text>
         </view>
         <view class="n-sheet-body">
-          <text class="import-tip">粘贴此前导出的 JSON 内容，重复 id 会自动跳过</text>
-          <view class="n-textarea">
-            <textarea
-              v-model="importText"
-              placeholder='{ "items": [ ... ] }'
-              placeholder-class="n-ph"
-              :auto-height="true"
-            />
+          <view class="opt-head">
+            <text class="opt-label">首页心魔按钮数量</text>
+            <text class="opt-value">{{ settings.habitCount }} 个</text>
           </view>
-        </view>
-        <view class="n-sheet-foot">
-          <view class="n-btn" @tap="doImport">开始导入</view>
+          <view class="count-row">
+            <view v-for="n in MAX_HOME_COUNT" :key="'habit-' + n" class="count-opt is-habit"
+              :class="{ active: settings.habitCount === n }" @tap="settings.setHabitCount(n)">
+              {{ n }}
+            </view>
+          </view>
+          <text class="opt-hint">默认 1 个。一个阶段专心克服一个心魔更容易成功哦！</text>
+
+          <view class="opt-head opt-head-gap">
+            <text class="opt-label">首页目标按钮数量</text>
+            <text class="opt-value">{{ settings.goalCount }} 个</text>
+          </view>
+          <view class="count-row">
+            <view v-for="n in MAX_HOME_COUNT" :key="'goal-' + n" class="count-opt"
+              :class="{ active: settings.goalCount === n }" @tap="settings.setGoalCount(n)">
+              {{ n }}
+            </view>
+          </view>
+          <text class="opt-hint">
+            默认 3 个，最多 5 个；只展示排序在前的项目，长按列表可拖动调整顺序。内功不占用按钮，点圆圈空白处即可 +1。
+          </text>
+
+          <view class="danger-row" @tap="askClearGoals">
+            <view class="danger-main">
+              <text class="danger-title">清除所有目标数据</text>
+              <text class="danger-sub">删除全部目标与心魔，内功保留</text>
+            </view>
+            <text class="danger-arrow">›</text>
+          </view>
         </view>
       </view>
     </view>
+
+    <!-- 输入确认 -->
+    <ClearConfirmDialog
+      v-model:visible="clearGoalsOpen"
+      title="清除所有目标数据"
+      desc="此操作会删除全部目标与心魔（内功保留），且不可恢复。"
+      @confirm="doClearGoals"
+    />
   </view>
 </template>
 
 <style scoped>
-.head-actions {
+.head-left {
   display: flex;
   align-items: center;
-  gap: 14px;
-  min-width: 74px;
-  justify-content: flex-end;
+  gap: 10px;
 }
-.head-action {
-  font-size: 12.5px;
+
+/* 导入 / 导出 */
+.tool-row {
+  display: flex;
+  gap: 10px;
+  padding: 2px 0 2px;
+}
+
+.tool-btn {
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: var(--n-accentDim);
+  font-size: 12px;
   letter-spacing: 1px;
   color: var(--n-accentDeep);
+}
+
+.tool-btn:active {
+  background: var(--n-accentSoft);
+}
+
+/* 标题绝对居中，不受左右两侧宽度影响 */
+.n-header {
+  position: relative;
+}
+
+.n-header-title.is-center {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.head-right {
+  width: 34px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  color: var(--n-textDim);
+}
+
+.head-right:active {
+  background: rgba(255, 255, 255, 0.62);
+}
+
+/* 小程序右上角被微信胶囊占用，设置按钮左移避让 */
+/* #ifdef MP-WEIXIN */
+.head-right {
+  margin-right: 96px;
+}
+/* #endif */
+
+/* 首页展示设置 */
+.opt-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 2px 2px 12px;
+}
+
+.opt-label {
+  font-size: 13px;
+  letter-spacing: 0.8px;
+  color: var(--n-text);
+}
+
+.opt-value {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--n-accentDeep);
+}
+
+.count-row {
+  display: flex;
+  gap: 10px;
+}
+
+.count-opt {
+  flex: 1 1 0;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  border: 1px solid var(--n-border);
+  background: rgba(255, 255, 255, 0.55);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--n-textDim);
+}
+
+.count-opt.active {
+  border-color: var(--n-accentDeep);
+  background: var(--n-accentSoft);
+  color: var(--n-accentDeep);
+}
+
+.opt-hint {
+  display: block;
+  margin-top: 12px;
+  font-size: 10.5px;
+  line-height: 1.7;
+  letter-spacing: 0.6px;
+  color: var(--n-textFaint);
+}
+
+.opt-head-gap {
+  margin-top: 20px;
+}
+
+.count-opt.is-habit.active {
+  border-color: var(--n-secondaryDeep);
+  background: var(--n-secondaryDim);
+  color: var(--n-secondaryDeep);
+}
+
+/* 清除所有目标 */
+.danger-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 22px;
+  padding: 13px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--n-border);
+  background: rgba(255, 255, 255, 0.55);
+}
+.danger-row:active {
+  background: var(--n-dangerDim);
+}
+.danger-main {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.danger-title {
+  display: block;
+  font-size: 13px;
+  letter-spacing: 0.8px;
+  color: var(--n-danger);
+}
+.danger-sub {
+  display: block;
+  margin-top: 3px;
+  font-size: 10.5px;
+  letter-spacing: 0.6px;
+  color: var(--n-textFaint);
+}
+.danger-arrow {
+  flex: 0 0 auto;
+  font-size: 16px;
+  color: var(--n-textFaint);
 }
 
 /* 空状态 */
@@ -441,16 +639,14 @@ function doImport() {
   height: 96px;
   color: var(--n-accentDeep);
 }
-.empty-art svg {
-  width: 100%;
-  height: 100%;
-}
+
 .empty-actions {
   display: flex;
   gap: 10px;
   width: 100%;
   margin-top: 22px;
 }
+
 .empty-btn {
   flex: 1 1 0;
   letter-spacing: 1px;
@@ -463,15 +659,18 @@ function doImport() {
   justify-content: space-between;
   padding-right: 4px;
 }
+
 .sec-head .n-sec-title {
   margin-top: 16px;
 }
+
 .sec-tip {
   font-size: 10px;
   letter-spacing: 0.6px;
   color: var(--n-textFaint);
   opacity: 0.75;
 }
+
 .sec-empty {
   display: flex;
   align-items: center;
@@ -481,11 +680,13 @@ function doImport() {
   border: 1px dashed var(--n-border);
   background: rgba(255, 255, 255, 0.35);
 }
+
 .sec-empty-text {
   font-size: 12px;
   letter-spacing: 0.8px;
   color: var(--n-textFaint);
 }
+
 .sec-empty-link {
   font-size: 12px;
   letter-spacing: 0.8px;
@@ -498,6 +699,7 @@ function doImport() {
   flex-direction: column;
   gap: 10px;
 }
+
 .goal-row {
   height: 62px;
   flex: 0 0 62px;
@@ -512,11 +714,13 @@ function doImport() {
   transition: transform 0.18s ease, box-shadow 0.18s ease;
   position: relative;
 }
+
 .goal-row.dragging {
   box-shadow: 0 20px 34px -18px var(--n-shadow);
   border-color: var(--n-accentDim);
   background: linear-gradient(180deg, var(--n-surface), var(--n-surface));
 }
+
 .row-index {
   flex: 0 0 22px;
   height: 22px;
@@ -531,24 +735,29 @@ function doImport() {
   border: 1px solid var(--n-border);
   font-variant-numeric: tabular-nums;
 }
+
 .row-index.top {
   color: var(--n-accentDeep);
   background: var(--n-accentDim);
   border-color: transparent;
 }
+
 .row-index.is-habit.top {
   color: var(--n-secondaryDeep);
   background: var(--n-secondaryDim);
 }
+
 .row-main {
   flex: 1 1 auto;
   min-width: 0;
 }
+
 .row-line {
   display: flex;
   align-items: center;
   gap: 7px;
 }
+
 .row-name {
   font-size: 14px;
   font-weight: 600;
@@ -558,6 +767,7 @@ function doImport() {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
 .row-badge {
   flex: 0 0 auto;
   padding: 1px 6px;
@@ -567,10 +777,12 @@ function doImport() {
   color: var(--n-accentDeep);
   background: var(--n-accentDim);
 }
+
 .row-badge.is-habit {
   color: var(--n-secondaryDeep);
   background: var(--n-secondaryDim);
 }
+
 .row-mantra {
   display: block;
   margin-top: 4px;
@@ -581,12 +793,35 @@ function doImport() {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
 .row-grip {
   flex: 0 0 auto;
   font-size: 12px;
   letter-spacing: -2px;
   color: var(--n-textFaint);
   opacity: 0.55;
+}
+
+/* 系统目标「内功」：保留行，不可删除 */
+.goal-row.is-inner {
+  margin-top: 2px;
+  border-style: dashed;
+  background: linear-gradient(180deg, var(--n-surface), var(--n-accentDim));
+}
+
+.row-index.is-inner {
+  font-size: 12px;
+  letter-spacing: 0;
+}
+
+.row-lock {
+  flex: 0 0 auto;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 9px;
+  letter-spacing: 0.6px;
+  color: var(--n-textFaint);
+  border: 1px solid var(--n-border);
 }
 
 .list-foot {
@@ -612,14 +847,17 @@ function doImport() {
   gap: 8px;
   margin: 6px 0 4px;
 }
+
 .chip-wrap {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
+
 .n-sec-title {
   margin: 16px 4px 9px;
 }
+
 .edit-meta {
   display: block;
   margin: 16px 0 4px;
@@ -628,17 +866,19 @@ function doImport() {
   letter-spacing: 0.6px;
   color: var(--n-textFaint);
 }
+
 .del-btn {
   margin-top: 10px;
 }
 
-/* 导入 */
-.import-tip {
-  display: block;
-  margin: 4px 0 10px;
-  font-size: 11.5px;
-  line-height: 1.7;
-  letter-spacing: 0.6px;
-  color: var(--n-textFaint);
+/* 心魔区块：使用辅色，与目标的主色区分 */
+.n-chip.is-habit {
+  border-color: var(--n-secondaryDim);
+}
+
+.n-chip.is-habit.is-active {
+  background: var(--n-secondaryDim);
+  border-color: var(--n-secondaryDim);
+  color: var(--n-secondaryDeep);
 }
 </style>
