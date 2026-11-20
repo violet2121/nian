@@ -1,0 +1,39 @@
+{
+  "bsonType": "object",
+  "description": "用户云端备份（每个用户一份，覆盖写）",
+  "permission": {
+    "read": false,
+    "create": false,
+    "update": false,
+    "delete": false
+  },
+  "properties": {
+    "_id": {
+      "description": "ID，系统自动生成"
+    },
+    "owner": {
+      "bsonType": "string",
+      "description": "用户标识：微信登录为 openid，账号登录为 uid"
+    },
+    "payload": {
+      "bsonType": "string",
+      "description": "整包备份 JSON 字符串（上限 10MB）"
+    },
+    "size": {
+      "bsonType": "double",
+      "description": "备份字节数"
+    },
+    "updatedAt": {
+      "bsonType": "timestamp",
+      "description": "最近一次备份时间（毫秒时间戳）"
+    },
+    "day": {
+      "bsonType": "string",
+      "description": "最近一次备份的自然日（东八区，YYYY-MM-DD），用于每日次数限制"
+    },
+    "dayCount": {
+      "bsonType": "int",
+      "description": "当天已备份次数（上限 10）"
+    }
+  }
+}

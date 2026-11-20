@@ -1,32 +1,36 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useGoalsStore } from '@/stores/goals'
 import { useCultivationStore } from '@/stores/cultivation'
-import { toast } from '@/utils/ui'
+import { useAuthStore } from '@/stores/auth'
+import { requestUpdate } from '@/logic/update'
 import AppIcon from '@/components/ui/AppIcon.vue'
 
 const emit = defineEmits<{
   (e: 'open-goals'): void
   (e: 'open-advanced'): void
   (e: 'open-settings'): void
+  (e: 'open-login'): void
+  (e: 'open-profile'): void
+  (e: 'open-about'): void
+  (e: 'open-feedback'): void
 }>()
 
 const goals = useGoalsStore()
 const cultivation = useCultivationStore()
+const auth = useAuthStore()
 
-const logged = false
-const nickname = '未登录'
+/** 加载失败的头像地址，失败时回退到默认图标 */
+const badAvatar = ref('')
+const showAvatar = computed(() => !!auth.avatarUrl && auth.avatarUrl !== badAvatar.value)
 
 const goalSummary = computed(() =>
   goals.count ? `已添加 ${goals.count} 项` : '把想改的、想做的写下来'
 )
 
 function onProfile() {
-  toast('登录功能开发中')
-}
-
-function soon(name: string) {
-  toast(`「${name}」开发中`)
+  if (auth.loggedIn) emit('open-profile')
+  else emit('open-login')
 }
 </script>
 
@@ -40,11 +44,12 @@ function soon(name: string) {
       <!-- 上半部分：资料卡 -->
       <view class="profile n-card" @tap="onProfile">
         <view class="avatar">
-          <AppIcon name="user-avatar" :size="28" tone="textOnAccent" />
+          <image v-if="showAvatar" class="avatar-img" :src="auth.avatarUrl" mode="aspectFill" @error="badAvatar = auth.avatarUrl" />
+          <AppIcon v-else name="user-avatar" :size="28" tone="textOnAccent" />
         </view>
         <view class="profile-main">
-          <text class="nick">{{ nickname }}</text>
-          <text class="profile-hint">{{ logged ? '查看个人资料' : '点击登录，同步你的修行' }}</text>
+          <text class="nick">{{ auth.displayName }}</text>
+          <text class="profile-hint">{{ auth.loggedIn ? '查看个人资料' : '点击登录，同步你的修行' }}</text>
         </view>
         <text class="arrow">›</text>
       </view>
@@ -67,8 +72,7 @@ function soon(name: string) {
       </view>
 
       <!-- 下半部分：功能 -->
-      <text class="n-sec-title"></text>
-      <view class="n-group">
+      <view class="n-group mt-4">
         <view class="n-row" @tap="emit('open-goals')">
           <view class="n-row-icon">
             <AppIcon name="list" :size="18" tone="accentDeep" />
@@ -91,34 +95,46 @@ function soon(name: string) {
         </view>
       </view>
 
-      <text class="n-sec-title"></text>
-      <view class="n-group">
+      <view class="n-group mt-4">
         <view class="n-row" @tap="emit('open-settings')">
+          <view class="n-row-icon">
+            <AppIcon name="gear" :size="18" tone="accentDeep" />
+          </view>
           <view class="n-row-main">
             <text class="n-row-title">设置</text>
             <text class="n-row-sub">演示模式 · 数据管理</text>
           </view>
           <text class="n-arrow">›</text>
         </view>
-        <view class="n-row" @tap="soon('关于项目')">
+        <view class="n-row" @tap="emit('open-about')">
+          <view class="n-row-icon">
+            <AppIcon name="info" :size="18" tone="accentDeep" />
+          </view>
           <view class="n-row-main">
             <text class="n-row-title">关于项目</text>
           </view>
           <text class="n-arrow">›</text>
         </view>
-        <view class="n-row" @tap="soon('版本更新')">
+        <!-- #ifndef H5 -->
+        <view class="n-row" @tap="requestUpdate">
+          <view class="n-row-icon">
+            <AppIcon name="update" :size="18" tone="accentDeep" />
+          </view>
           <view class="n-row-main">
             <text class="n-row-title">版本更新</text>
             <text class="n-row-sub">v1.0.0</text>
           </view>
           <text class="n-arrow">›</text>
         </view>
-        <view class="n-row" @tap="soon('联系我们')">
+        <!-- #endif -->
+        <view class="n-row">
+          <view class="n-row-icon">
+            <AppIcon name="mail" :size="18" tone="accentDeep" />
+          </view>
           <view class="n-row-main">
             <text class="n-row-title">联系我们</text>
-            <text class="n-row-sub">hi@yinian.app</text>
+            <text class="n-row-sub">contact@example.com</text>
           </view>
-          <text class="n-arrow">›</text>
         </view>
       </view>
     </view>
@@ -171,9 +187,14 @@ function soon(name: string) {
   display: flex;
   align-items: center;
   justify-content: center;
+  overflow: hidden;
   background: linear-gradient(155deg, var(--n-accentSoft), var(--n-accent) 60%, var(--n-secondary) 140%);
   box-shadow: 0 0 0 3px var(--n-accentDim), 0 12px 22px -14px var(--n-shadow);
   color: var(--n-textOnAccent);
+}
+.avatar-img {
+  width: 100%;
+  height: 100%;
 }
 .profile-main {
   flex: 1 1 auto;

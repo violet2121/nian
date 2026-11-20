@@ -2,7 +2,11 @@
 import { toast } from '@/utils/ui'
 import AppIcon from '@/components/ui/AppIcon.vue'
 
-const emit = defineEmits<{ (e: 'open-history'): void }>()
+const emit = defineEmits<{
+  (e: 'open-history'): void
+  (e: 'open-report'): void
+  (e: 'open-weekly'): void
+}>()
 
 interface Tile {
   key: string
@@ -15,9 +19,11 @@ interface Tile {
 
 const tiles: Tile[] = [
   { key: 'history', name: '修炼轨迹', desc: '千里之行，始于足下。', soon: false, tone: 'gold' },
+  { key: 'weekly', name: '修行录', desc: '本周修行命书', soon: false, tone: 'cyan' },
+  { key: 'report', name: '修仙月报', desc: '本月修行小结', soon: false, tone: 'red' },
   { key: 'badge', name: '徽章', desc: '修行印记', soon: true, tone: 'cyan' },
   { key: 'achieve', name: '成就', desc: '里程碑', soon: true, tone: 'green' },
-  { key: 'quote', name: '语录', desc: '一念之得', soon: true, tone: 'red' }
+  { key: 'quote', name: '语录', desc: '一念之得', soon: true, tone: 'gold' }
 ]
 
 function soon() {
@@ -27,6 +33,14 @@ function soon() {
 function onTile(t: Tile) {
   if (t.soon) {
     soon()
+    return
+  }
+  if (t.key === 'report') {
+    emit('open-report')
+    return
+  }
+  if (t.key === 'weekly') {
+    emit('open-weekly')
     return
   }
   emit('open-history')

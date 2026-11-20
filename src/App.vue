@@ -1,12 +1,21 @@
 <script setup lang="ts">
-import { onLaunch } from '@dcloudio/uni-app'
+import { onHide, onLaunch } from '@dcloudio/uni-app'
 import { useThemeStore } from '@/stores/theme'
+import { useHistoryStore } from '@/stores/history'
+import { initUpdate } from '@/logic/update'
 
 const theme = useThemeStore()
 
 onLaunch(() => {
   // 首屏直接进入，无登录门；启动即恢复并应用皮肤
   theme.init()
+  // 监听小程序新版本就绪（H5 无此能力，内部已判空）
+  initUpdate()
+})
+
+onHide(() => {
+  // 修炼记录是防抖落盘，切后台/关页时立刻写一次，避免丢最后几条
+  useHistoryStore().persistNow()
 })
 </script>
 

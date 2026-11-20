@@ -60,7 +60,8 @@
   font-size: 11.5px;
   letter-spacing: 2.6px;
   color: var(--n-textFaint);
-  margin: 18px 4px 10px;
+  margin: 28px 4px 14px;
+  display: inline-block;
 }
 
 .n-group {

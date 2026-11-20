@@ -87,3 +87,105 @@ export function applyBackup(data: BackupData) {
     }
   }
 }
+
+/* ---------------- 云端备份的本地元信息 ---------------- */
+
+/** 只缓存「上次备份时间/大小」，避免每次进设置页都请求云端 */
+const META_KEY = 'nian-backup-meta'
+
+export interface BackupMetaCache {
+  /** 上次成功备份的时间戳 */
+  at: number
+  /** 备份字节数 */
+  size: number
+}
+
+export function readBackupMeta(): BackupMetaCache | null {
+  try {
+    const v = uni.getStorageSync(META_KEY) as BackupMetaCache | ''
+    if (!v || typeof v !== 'object') return null
+    const at = Number(v.at)
+    if (!at) return null
+    return { at, size: Number(v.size) || 0 }
+  } catch (e) {
+    return null
+  }
+}
+
+export function writeBackupMeta(meta: BackupMetaCache) {
+  try {
+    uni.setStorageSync(META_KEY, meta)
+  } catch (e) {
+    /* ignore */
+  }
+}
+
+/** 文本的字节数（UTF-8 近似），用于 10MB 上限判断 */
+export function byteLength(text: string): number {
+  try {
+    if (typeof TextEncoder !== 'undefined') return new TextEncoder().encode(text).length
+  } catch (e) {
+    /* ignore */
+  }
+  return text.length * 2
+}
+
+/** 演示账号单次备份允许上传的目标/习惯条数上限 */
+export const DEMO_BACKUP_LIMIT = 50
+
+/**
+ * 演示账号备份裁剪：只保留前 N 条目标/习惯与前 N 条修炼轨迹。
+ * 返回裁剪后的备份字符串与原始条数，便于提示「共 X 条，已截取前 N 条」。
+ */
+export function limitDemoBackup(
+  text: string,
+  limit = DEMO_BACKUP_LIMIT
+): { text: string; total: number; kept: number } {
+  try {
+    const raw = JSON.parse(text) as { data?: Record<string, any> }
+    const data = raw && raw.data
+    if (!data) return { text, total: 0, kept: 0 }
+
+    let total = 0
+    let kept = 0
+    let changed = false
+
+    // 目标 / 习惯：可能是数组，也可能是 { items, inner } 结构
+    const goals = data['nian-goals']
+    const goalsItems: any[] | null = Array.isArray(goals)
+      ? goals
+      : goals && Array.isArray(goals.items)
+        ? goals.items
+        : null
+    if (goalsItems) {
+      total += goalsItems.length
+      if (goalsItems.length > limit) {
+        const sliced = goalsItems.slice(0, limit)
+        data['nian-goals'] = Array.isArray(goals) ? sliced : { ...goals, items: sliced }
+        kept += limit
+        changed = true
+      } else {
+        kept += goalsItems.length
+      }
+    }
+
+    // 修炼轨迹：直接存数组
+    const history = data['nian-history']
+    if (Array.isArray(history)) {
+      total += history.length
+      if (history.length > limit) {
+        data['nian-history'] = history.slice(0, limit)
+        kept += limit
+        changed = true
+      } else {
+        kept += history.length
+      }
+    }
+
+    if (!changed) return { text, total, kept }
+    return { text: JSON.stringify(raw, null, 2), total, kept }
+  } catch (e) {
+    return { text, total: 0, kept: 0 }
+  }
+}
+

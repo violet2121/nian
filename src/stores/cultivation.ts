@@ -54,9 +54,14 @@ export const useCultivationStore = defineStore('cultivation', {
       return this.demoOn ? state.demoLastAt : state.lastActionAt
     },
     progress(): RealmProgress {
-      return locate(useSettingsStore().realms, this.viewTotal)
+      const p = locate(useSettingsStore().realms, this.viewTotal)
+      // 修为为负：直接显示入魔，进度停在 0
+      if (this.viewTotal < 0) return { ...p, index: 0, name: '入魔', into: 0, percent: 0 }
+      return p
     },
     realmName(): string {
+      // 修为为负即已入魔，称号不再显示凡人
+      if (this.viewTotal < 0) return '入魔'
       return this.progress.name
     },
     demonName(): string | null {
@@ -66,20 +71,27 @@ export const useCultivationStore = defineStore('cultivation', {
   },
   actions: {
     /** 增减一念；total 为 0 时不允许继续扣分 */
+    /** 增减一念；修为可扣成负数，负数即视为入魔 */
     applyDelta(delta: number): boolean {
       if (this.demoOn) {
-        if (delta < 0 && this.demoTotal <= 0) return false
-        this.demoTotal = Math.max(0, this.demoTotal + delta)
+        // 修为允许变负；心魔扣分同时累加魔气（入魔进度）
+        this.demoTotal += delta
         if (delta < 0) this.demoMagic += 1
         this.demoLastAt = nowText()
         return true
       }
-      if (delta < 0 && this.total <= 0) return false
-      this.total = Math.max(0, this.total + delta)
+      this.total += delta
       if (delta < 0) this.magic += 1
       this.lastActionAt = nowText()
       this.persist()
       return true
+    },
+    /** 演示数据重置：每次打开演示模式都回到初始值 */
+    resetDemo() {
+      this.demoTotal = DEMO_STATS.total
+      this.demoMagic = DEMO_STATS.magic
+      this.demoStreak = DEMO_STATS.streak
+      this.demoLastAt = '2026-11-16 22:30:30'
     },
     /** 清除全部数据 */
     clear() {

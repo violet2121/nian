@@ -1,0 +1,35 @@
+{
+  "bsonType": "object",
+  "description": "登录态 token（微信 / 账号共用）",
+  "permission": {
+    "read": false,
+    "create": false,
+    "update": false,
+    "delete": false
+  },
+  "properties": {
+    "_id": {
+      "description": "ID，系统自动生成"
+    },
+    "token": {
+      "bsonType": "string",
+      "description": "随机 token"
+    },
+    "openid": {
+      "bsonType": "string",
+      "description": "微信登录时写入"
+    },
+    "uid": {
+      "bsonType": "string",
+      "description": "账号登录时写入，指向 accounts._id"
+    },
+    "type": {
+      "bsonType": "string",
+      "description": "account 表示账号登录；微信登录不写该字段"
+    },
+    "expire": {
+      "bsonType": "timestamp",
+      "description": "过期时间（毫秒时间戳）"
+    }
+  }
+}

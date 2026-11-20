@@ -34,3 +34,6 @@ pnpm-debug.log*
 .env
 .env.local
 .env.*.local
+
+# 云函数本地密钥（AppSecret 等），只留本机
+uniCloud-*/cloudfunctions/*/wx.local.js

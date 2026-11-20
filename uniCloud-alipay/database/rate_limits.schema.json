@@ -1,0 +1,27 @@
+{
+  "bsonType": "object",
+  "description": "云函数 IP 限流计数（每分钟一个窗口，自动滚动）",
+  "permission": {
+    "read": false,
+    "create": false,
+    "update": false,
+    "delete": false
+  },
+  "properties": {
+    "_id": {
+      "description": "ID，系统自动生成"
+    },
+    "key": {
+      "bsonType": "string",
+      "description": "格式：函数名:客户端IP"
+    },
+    "windowStart": {
+      "bsonType": "timestamp",
+      "description": "当前窗口起始时间（毫秒时间戳）"
+    },
+    "count": {
+      "bsonType": "int",
+      "description": "当前窗口内的调用次数"
+    }
+  }
+}

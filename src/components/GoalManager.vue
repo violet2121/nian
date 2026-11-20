@@ -176,6 +176,11 @@ function onInnerTap() {
   toast('内功是系统目标，不可修改或删除')
 }
 
+/** 系统心魔与内功对称：不可编辑与删除 */
+function onDemonTap() {
+  toast('心魔是系统心魔，不可修改或删除')
+}
+
 /* ---------------- 导入导出（真实文件） ---------------- */
 function exportFileName() {
   const d = new Date()
@@ -239,16 +244,16 @@ function doClearGoals() {
         </view>
       </view>
       <text class="n-header-title is-center">目标管理</text>
-      <view class="head-right" @tap="settingOpen = true">
-        <AppIcon name="gear" :size="19" tone="textDim" />
-      </view>
     </view>
 
     <view class="n-body">
-      <!-- 导入导出：返回图标下方、列表上方 -->
+      <!-- 导入导出：返回图标下方、列表上方；设置图标放在这一行最右 -->
       <view class="tool-row">
         <view class="tool-btn" @tap="onImport">导入</view>
         <view class="tool-btn" @tap="onExport">导出</view>
+        <view class="tool-gear" @tap="settingOpen = true">
+          <AppIcon name="gear" :size="19" tone="textDim" />
+        </view>
       </view>
 
 
@@ -277,7 +282,7 @@ function doClearGoals() {
           <text class="sec-empty-text">还没有目标</text>
           <text class="sec-empty-link" @tap="openCreate('goal')">+ 添加</text>
         </view>
-        <view v-else class="goal-list">
+        <view class="goal-list">
           <view v-for="(it, i) in goals.goals" :key="it.id" class="goal-row"
             :class="{ dragging: isDragging('goal', it.id) }" :style="rowStyle('goal', i, it.id)"
             @touchstart="onTouchStart($event, 'goal', i, it)" @touchmove.stop="onTouchMove" @touchend="onTouchEnd"
@@ -292,6 +297,18 @@ function doClearGoals() {
             </view>
             <text class="row-grip">⋮⋮</text>
           </view>
+          <!-- 系统内功：固定排在目标项最后一个 -->
+          <view class="goal-row is-inner" @tap="onInnerTap">
+            <view class="row-index top is-inner">功</view>
+            <view class="row-main">
+              <view class="row-line">
+                <text class="row-name">{{ goals.inner.name }}</text>
+                <text class="row-badge">默认目标</text>
+                <text class="row-badge">{{ goals.inner.score }}</text>
+              </view>
+              <text class="row-mantra">{{ goals.inner.mantra }}</text>
+            </view>
+          </view>
         </view>
 
         <!-- 心魔 -->
@@ -303,7 +320,7 @@ function doClearGoals() {
           <text class="sec-empty-text">还没有心魔</text>
           <text class="sec-empty-link" @tap="openCreate('habit')">+ 添加</text>
         </view>
-        <view v-else class="goal-list">
+        <view class="goal-list">
           <view v-for="(it, i) in goals.habits" :key="it.id" class="goal-row"
             :class="{ dragging: isDragging('habit', it.id) }" :style="rowStyle('habit', i, it.id)"
             @touchstart="onTouchStart($event, 'habit', i, it)" @touchmove.stop="onTouchMove" @touchend="onTouchEnd"
@@ -318,20 +335,17 @@ function doClearGoals() {
             </view>
             <text class="row-grip">⋮⋮</text>
           </view>
-        </view>
-
-        <view class="sec-head">
-          <text class="n-sec-title">系统目标</text>
-        </view>
-        <view class="goal-row is-inner" @tap="onInnerTap">
-          <view class="row-index top is-inner">功</view>
-          <view class="row-main">
-            <view class="row-line">
-              <text class="row-name">{{ goals.inner.name }}</text>
-              <text class="row-badge">默认目标</text>
-              <text class="row-badge">{{ goals.inner.score }}</text>
+          <!-- 系统心魔：固定排在心魔项最后一个 -->
+          <view class="goal-row is-demon" @tap="onDemonTap">
+            <view class="row-index is-habit is-inner">魔</view>
+            <view class="row-main">
+              <view class="row-line">
+                <text class="row-name">{{ goals.demon.name }}</text>
+                <text class="row-badge is-habit">默认心魔</text>
+                <text class="row-badge is-habit">{{ goals.demon.score }}</text>
+              </view>
+              <text class="row-mantra">{{ goals.demon.mantra }}</text>
             </view>
-            <text class="row-mantra">{{ goals.inner.mantra }}</text>
           </view>
         </view>
 
@@ -426,7 +440,17 @@ function doClearGoals() {
           <text class="n-sheet-close" @tap="settingOpen = false">关闭</text>
         </view>
         <view class="n-sheet-body">
-          <view class="opt-head">
+          <view class="opt-head ">
+            <text class="opt-label">首页目标按钮数量</text>
+            <text class="opt-value">{{ settings.goalCount }} 个</text>
+          </view>
+          <view class="count-row">
+            <view v-for="n in MAX_HOME_COUNT" :key="'goal-' + n" class="count-opt"
+              :class="{ active: settings.goalCount === n }" @tap="settings.setGoalCount(n)">
+              {{ n }}
+            </view>
+          </view>
+          <view class="opt-head opt-head-gap">
             <text class="opt-label">首页心魔按钮数量</text>
             <text class="opt-value">{{ settings.habitCount }} 个</text>
           </view>
@@ -437,17 +461,6 @@ function doClearGoals() {
             </view>
           </view>
           <text class="opt-hint">默认 1 个。一个阶段专心克服一个心魔更容易成功哦！</text>
-
-          <view class="opt-head opt-head-gap">
-            <text class="opt-label">首页目标按钮数量</text>
-            <text class="opt-value">{{ settings.goalCount }} 个</text>
-          </view>
-          <view class="count-row">
-            <view v-for="n in MAX_HOME_COUNT" :key="'goal-' + n" class="count-opt"
-              :class="{ active: settings.goalCount === n }" @tap="settings.setGoalCount(n)">
-              {{ n }}
-            </view>
-          </view>
           <text class="opt-hint">
             默认 3 个，最多 5 个；只展示排序在前的项目，长按列表可拖动调整顺序。内功不占用按钮，点圆圈空白处即可 +1。
           </text>
@@ -488,11 +501,16 @@ function doClearGoals() {
 }
 
 .tool-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   padding: 5px 14px;
   border-radius: 999px;
   background: var(--n-accentDim);
   font-size: 12px;
   letter-spacing: 1px;
+  /* letter-spacing 会在末字后多留 1px，用左缩进抵消，视觉才真正居中 */
+  text-indent: 1px;
   color: var(--n-accentDeep);
 }
 
@@ -503,6 +521,20 @@ function doClearGoals() {
 /* 标题绝对居中，不受左右两侧宽度影响 */
 .n-header {
   position: relative;
+}
+
+/* 设置图标：移到「导入 / 导出」行最右 */
+.tool-gear {
+  margin-left: auto;
+  width: 34px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+}
+.tool-gear:active {
+  background: rgba(255, 255, 255, 0.62);
 }
 
 .n-header-title.is-center {
@@ -661,7 +693,7 @@ function doClearGoals() {
 }
 
 .sec-head .n-sec-title {
-  margin-top: 16px;
+  margin-top: 26px;
 }
 
 .sec-tip {
@@ -814,6 +846,17 @@ function doClearGoals() {
   letter-spacing: 0;
 }
 
+/* 系统心魔：与内功对称，固定排在心魔项最后 */
+.goal-row.is-demon {
+  margin-top: 2px;
+  border-style: dashed;
+  background: linear-gradient(180deg, var(--n-surface), var(--n-secondaryDim));
+}
+
+.row-index.is-habit.is-inner {
+  color: var(--n-secondaryDeep, var(--n-secondary));
+}
+
 .row-lock {
   flex: 0 0 auto;
   padding: 1px 7px;
@@ -851,11 +894,31 @@ function doClearGoals() {
 .chip-wrap {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 10px 8px;
+  margin-bottom: 22px;
+}
+
+/* 快速选择：用底色填充提高辨识度，避免浅色背景上看不清 */
+.chip-wrap .n-chip {
+  background: var(--n-track);
+  border-color: var(--n-textFaint);
+  color: var(--n-text);
+  box-shadow: none;
+}
+
+.chip-wrap .n-chip.is-habit {
+  border-color: var(--n-secondaryDim);
+}
+
+.chip-wrap .n-chip.is-active {
+  background: var(--n-accentDim);
+  border-color: var(--n-accentDeep);
+  color: var(--n-accentDeep);
+  box-shadow: none;
 }
 
 .n-sec-title {
-  margin: 16px 4px 9px;
+  margin: 28px 4px 14px;
 }
 
 .edit-meta {

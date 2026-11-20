@@ -14,9 +14,6 @@ export interface HistoryRecord {
   at: string
 }
 
-/** 最多保留的记录条数 */
-export const HISTORY_LIMIT = 300
-
 let seed = 0
 
 function uid(): string {
@@ -84,8 +81,12 @@ export function buildHistoryExport(records: HistoryRecord[]): string {
   return JSON.stringify(payload, null, 2)
 }
 
+/** 导入文本上限：满 10000 条的导出约 1.6M 字符，留足余量 */
+export const IMPORT_MAX_CHARS = 5_000_000
+
 /** 解析导入内容，支持 {records:[...]} 或裸数组 */
 export function parseHistoryImport(text: string): { records: HistoryRecord[]; error?: string } {
+  if (text.length > IMPORT_MAX_CHARS) return { records: [], error: '文件过大，无法导入' }
   let data: unknown
   try {
     data = JSON.parse(text)

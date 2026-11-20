@@ -1,0 +1,6 @@
+{
+  "name": "gate-config",
+  "version": "1.0.0",
+  "description": "灰度限制（开放时间 / 账号白名单）公共配置",
+  "main": "index.js"
+}

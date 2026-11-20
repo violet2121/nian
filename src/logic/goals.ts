@@ -18,7 +18,7 @@ export interface GoalItem {
 }
 
 export const LIMITS = {
-  name: 5,
+  name: 10,
   mantra: 20,
   note: 150
 }
@@ -42,7 +42,9 @@ export const GOAL_TEMPLATES: GoalTemplate[] = [
   { type: 'goal', name: '背单词', mantra: '词汇即符咒，日渐成篇' },
   { type: 'goal', name: '喝水', mantra: '水润无声，气自充盈' },
   { type: 'goal', name: '早起', mantra: '一日之计，始于黎明' },
-  { type: 'goal', name: '冥想', mantra: '静坐一刻，万念归心' }
+  { type: 'goal', name: '冥想', mantra: '静坐一刻，万念归心' },
+  { type: 'goal', name: '看风景', mantra: '只看一分钟，也算出游' },
+  { type: 'goal', name: '听歌', mantra: '一首歌的时间，心魔就散了' }
 ]
 
 export function templatesOf(type: GoalType): GoalTemplate[] {
@@ -61,6 +63,24 @@ export function createInnerGoal(): GoalItem {
     type: 'goal',
     name: INNER_NAME,
     mantra: INNER_MANTRA,
+    note: '',
+    createdAt: nowText(),
+    score: 0
+  }
+}
+
+/* ---------------- 系统默认心魔：心魔 ---------------- */
+/** 与「内功」对称：不展示为首页小按钮，点击心魔圆圈空白处即 −1 */
+export const INNER_DEMON_ID = 'sys-demon'
+export const INNER_DEMON_NAME = '心魔'
+export const INNER_DEMON_MANTRA = '一念执着，便落魔障'
+
+export function createInnerDemon(): GoalItem {
+  return {
+    id: INNER_DEMON_ID,
+    type: 'habit',
+    name: INNER_DEMON_NAME,
+    mantra: INNER_DEMON_MANTRA,
     note: '',
     createdAt: nowText(),
     score: 0

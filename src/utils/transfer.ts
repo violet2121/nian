@@ -21,10 +21,10 @@ function isH5(): boolean {
   return !isApp() && typeof document !== 'undefined' && typeof Blob !== 'undefined'
 }
 
-function h5Export(fileName: string, content: string): Promise<void> {
-  return new Promise<void>((resolve, reject) => {
+function h5Export(fileName: string, content: string, mime: string): Promise<ExportMode> {
+  return new Promise<ExportMode>((resolve, reject) => {
     try {
-      const blob = new Blob([content], { type: 'application/json;charset=utf-8' })
+      const blob = new Blob([content], { type: mime })
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.href = url
@@ -34,17 +34,35 @@ function h5Export(fileName: string, content: string): Promise<void> {
       a.click()
       document.body.removeChild(a)
       setTimeout(() => URL.revokeObjectURL(url), 2000)
-      resolve()
+      resolve('file')
     } catch (e) {
       reject(new Error('导出失败，请重试'))
     }
   })
 }
 
-function wxExport(wx: any, fileName: string, content: string): Promise<void> {
-  return new Promise<void>((resolve, reject) => {
+/** 导出结果：file 表示已生成文件，clipboard 表示降级为复制到剪贴板 */
+export type ExportMode = 'file' | 'clipboard'
+
+function wxCopyFallback(wx: any, content: string): Promise<ExportMode> {
+  return new Promise<ExportMode>((resolve, reject) => {
+    if (typeof wx.setClipboardData !== 'function') {
+      reject(new Error('导出失败，请重试'))
+      return
+    }
+    wx.setClipboardData({
+      data: content,
+      success: () => resolve('clipboard'),
+      fail: (err: any) => reject(new Error(err?.errMsg || '导出失败'))
+    })
+  })
+}
+
+function wxExport(wx: any, fileName: string, content: string): Promise<ExportMode> {
+  return new Promise<ExportMode>((resolve, reject) => {
+    // 开发者工具 / 老版本微信不支持文件分享，直接走剪贴板
     if (typeof wx.shareFileMessage !== 'function') {
-      reject(new Error('当前微信版本不支持文件分享，请升级后再试'))
+      wxCopyFallback(wx, content).then(resolve, reject)
       return
     }
     const filePath = `${wx.env.USER_DATA_PATH}/${fileName}`
@@ -56,12 +74,18 @@ function wxExport(wx: any, fileName: string, content: string): Promise<void> {
         wx.shareFileMessage({
           filePath,
           fileName,
-          success: () => resolve(),
-          fail: (err: any) =>
-            reject(new Error(/cancel/i.test(err?.errMsg || '') ? '已取消导出' : '导出失败'))
+          success: () => resolve('file'),
+          fail: (err: any) => {
+            // 用户主动取消则如实提示；其他失败（如开发者工具不支持）降级为复制
+            if (/cancel/i.test(err?.errMsg || '')) {
+              reject(new Error('已取消导出'))
+              return
+            }
+            wxCopyFallback(wx, content).then(resolve, reject)
+          }
         })
       },
-      fail: () => reject(new Error('写入文件失败'))
+      fail: (err: any) => reject(new Error(err?.errMsg || '写入文件失败'))
     })
   })
 }
@@ -117,11 +141,15 @@ function wxImport(wx: any): Promise<string> {
   })
 }
 
-/** 导出文本文件（JSON），返回 Promise 以便提示成功/失败 */
-export function exportTextFile(fileName: string, content: string): Promise<void> {
+/** 导出文本文件（JSON / CSV），返回导出方式以便提示成功/失败 */
+export function exportTextFile(
+  fileName: string,
+  content: string,
+  mime = 'application/json;charset=utf-8'
+): Promise<ExportMode> {
   const wx = wxApi()
   if (wx) return wxExport(wx, fileName, content)
-  if (isH5()) return h5Export(fileName, content)
+  if (isH5()) return h5Export(fileName, content, mime)
   return Promise.reject(new Error(UNSUPPORTED))
 }
 

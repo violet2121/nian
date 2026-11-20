@@ -7,7 +7,6 @@ import { useSettingsStore } from '@/stores/settings'
 import { useThemeStore } from '@/stores/theme'
 import { skinOrder, skinMeta } from '@/theme/skins'
 import { INNER_MANTRA } from '@/logic/goals'
-import { demoOf } from '@/logic/demo'
 import type { SkinId } from '@/theme/types'
 import AppIcon from '@/components/ui/AppIcon.vue'
 
@@ -24,23 +23,45 @@ const progress = computed(() => cultivation.progress)
 const percent = computed(() => progress.value.percent)
 
 const realmSub = computed(() => {
+  // 修为为负：进入心魔阶段，进度按魔气值与「进阶设置」里的魔修门槛计算
+  if (cultivation.viewTotal < 0) {
+    const magic = cultivation.viewMagic
+    const next = settings.demons.find((d) => d.threshold > magic)
+    if (!next) return '魔焰滔天 · 已至魔境之巅'
+    return `距「${next.name}」还需 ${next.threshold - magic} 魔气`
+  }
   const p = progress.value
   if (p.isMax) return '已至化境 · 一念通明'
   return `距「${p.nextName}」还需 ${(p.span || 0) - p.into} 念`
 })
 
+/** 入魔后标题显示具体魔修阶段（魔气入侵 / 入魔 / 化魔 / 魔王） */
+const realmTitle = computed(() =>
+  cultivation.viewTotal < 0 ? cultivation.demonName || '入魔' : progress.value.name
+)
+
 /* ---------------- 首页气泡：取用户数据前 N 项 ---------------- */
 /** 气泡贴着圆环内侧顺时针排布（角度：0=右，90=下）
  *  心魔：自左下角顺时针绕到右上方；目标：整体旋转 180°，两端点形成回旋对称 */
-const ARC_RADIUS = 44 // 气泡中心距圆心的半径，占圆直径的百分比
+const ARC_RADIUS = 40 // 气泡中心距圆心的半径，占圆直径的百分比
 const ARC_DELAY = [0.2, 1.4, 2.3, 0.6, 1.8]
 
-/** 按数量均分弧线；4 个以上时弧线更长，避免互相挤压 */
+/** 按数量均分弧线；4 个以上改为整圈，避免按钮互相挤压或超出屏幕
+ *  4 个时故意用不均匀的间隔（70/85/95/110），避免十字对称的死板感 */
 function arcAngles(count: number, begin: number): number[] {
-  const span = count >= 4 ? 180 : 150
-  const start = count >= 4 ? begin - 5 : begin
-  if (count <= 1) return [start + span / 2]
-  return Array.from({ length: count }, (_, i) => start + (span * i) / (count - 1))
+  if (count === 4) {
+    // 4 个点的间隔依次为 70° / 85° / 95° / 110°（合计 360°）
+    const steps = [70, 85, 95]
+    const out = [begin]
+    for (const step of steps) out.push(out[out.length - 1] + step)
+    return out
+  }
+  if (count >= 5) {
+    return Array.from({ length: count }, (_, i) => begin + (360 * i) / count)
+  }
+  const span = 150
+  if (count <= 1) return [begin + span / 2]
+  return Array.from({ length: count }, (_, i) => begin + (span * i) / (count - 1))
 }
 
 interface Bubble {
@@ -49,6 +70,8 @@ interface Bubble {
   delta: number
   sample: boolean
   triple: boolean
+  /** 名称超过 3 字时改为滚动展示 */
+  scroll: boolean
   angle: number
   d: number
 }
@@ -61,29 +84,25 @@ function buildBubbles(
   const angles = arcAngles(items.length, begin)
   return items.map((it, i) => ({
     key: it.id,
-    // 按钮文字最多显示 3 个字
-    name: it.name.slice(0, 3),
+    // 超过 3 个字时固定按钮宽度，内部横向滚动
+    name: it.name,
     delta,
     sample: !!it.sample,
-    triple: it.name.length >= 3,
+    triple: it.name.length === 3,
+    scroll: it.name.length > 3,
     angle: angles[i],
     d: ARC_DELAY[i % ARC_DELAY.length]
   }))
 }
 
-const habitBubbles = computed<Bubble[]>(() => {
-  const n = settings.habitCount
-  if (settings.demo) return buildBubbles(demoOf('habit', n), 140, -1)
-  // 没有真实心魔时不再用模板数据占位
-  return buildBubbles(goals.habits.slice(0, n), 140, -1)
-})
+const habitBubbles = computed<Bubble[]>(() =>
+  // 演示模式下 goals.habits 会自动切到演示数据
+  buildBubbles(goals.habits.slice(0, settings.habitCount), 140, -1)
+)
 
-const goalBubbles = computed<Bubble[]>(() => {
-  const n = settings.goalCount
-  if (settings.demo) return buildBubbles(demoOf('goal', n), 320, 1)
-  // 没有真实目标时不再用模板数据占位
-  return buildBubbles(goals.goals.slice(0, n), 320, 1)
-})
+const goalBubbles = computed<Bubble[]>(() =>
+  buildBubbles(goals.goals.slice(0, settings.goalCount), 320, 1)
+)
 
 /** 目标与心魔都为空时，引导用户去创建（演示模式除外） */
 const guideVisible = computed(
@@ -120,23 +139,19 @@ const plusFloats = ref<Float[]>([])
 let floatId = 0
 
 /* ---------------- 交互 ---------------- */
-/** 记录对应目标 / 心魔的累计分数（示例与演示数据不计入） */
+/** 记录对应目标 / 心魔的累计分数（示例数据不计入） */
 function trackScore(id?: string) {
-  if (!id || settings.demo) return
-  if (id.startsWith('s-') || id.startsWith('demo_')) return
+  if (!id) return
+  if (id.startsWith('s-')) return
   const res = goals.bumpScore(id)
-  if (res) history.add({ type: res.type, name: res.name, count: res.score })
+  // 演示模式的修改只落在演示数据上，不写入真实修炼轨迹
+  if (res && !settings.demo) history.add({ type: res.type, name: res.name, count: res.score })
 }
 
 function act(delta: number, side: 'plus' | 'minus', id?: string, label?: string) {
   const prevIndex = cultivation.progress.index
 
-  if (delta < 0 && cultivation.viewTotal <= 0) {
-    shaking.value = true
-    setTimeout(() => (shaking.value = false), 400)
-    return
-  }
-
+  // 修为见底时仍允许扣分：不再拦，由 applyDelta 转入魔气（入魔）
   const ok = cultivation.applyDelta(delta)
   if (!ok) return
   trackScore(id)
@@ -170,8 +185,8 @@ function onOrbTap(side: 'minus' | 'plus') {
     act(1, 'plus', goals.inner.id, goals.inner.name + '+1')
     return
   }
-  if (habitBubbles.value.length !== 1) return
-  act(-1, 'minus', habitBubbles.value[0].key)
+  // 心魔侧空白处：默认记在系统心魔「心魔」上，−1
+  act(-1, 'minus', goals.demon.id, '-1')
 }
 
 /* ---------------- 皮肤切换 ---------------- */
@@ -236,7 +251,7 @@ function bubbleStyle(it: Bubble) {
     <view class="stage">
       <view class="realm-block">
         <text class="eyebrow">当 前 境 界</text>
-        <text class="realm" :class="{ bump: bumping }">{{ progress.name }}</text>
+        <text class="realm" :class="{ bump: bumping }">{{ realmTitle }}</text>
         <text class="realm-sub">{{ realmSub }}</text>
       </view>
 
@@ -253,11 +268,15 @@ function bubbleStyle(it: Bubble) {
               v-for="it in habitBubbles"
               :key="it.key"
               class="item"
-              :class="{ sample: it.sample, 'is-triple': it.triple }"
+              :class="{ sample: it.sample, 'is-triple': it.triple, 'has-marquee': it.scroll }"
               :style="bubbleStyle(it)"
               @tap.stop="act(it.delta, 'minus', it.key)"
             >
-              {{ it.name }}
+              <view v-if="it.scroll" class="marquee">
+                <text class="marquee-text">{{ it.name }}</text>
+                <text class="marquee-text">{{ it.name }}</text>
+              </view>
+              <text v-else>{{ it.name }}</text>
             </view>
             <view
               v-for="f in minusFloats"
@@ -290,11 +309,15 @@ function bubbleStyle(it: Bubble) {
               v-for="it in goalBubbles"
               :key="it.key"
               class="item"
-              :class="{ sample: it.sample, 'is-triple': it.triple }"
+              :class="{ sample: it.sample, 'is-triple': it.triple, 'has-marquee': it.scroll }"
               :style="bubbleStyle(it)"
-              @tap.stop="act(it.delta, 'plus', it.key, it.name + '+1')"
+              @tap.stop="act(it.delta, 'plus', it.key, it.name.slice(0, 3) + '+1')"
             >
-              {{ it.name }}
+              <view v-if="it.scroll" class="marquee">
+                <text class="marquee-text">{{ it.name }}</text>
+                <text class="marquee-text">{{ it.name }}</text>
+              </view>
+              <text v-else>{{ it.name }}</text>
             </view>
             <view
               v-for="f in plusFloats"
@@ -353,6 +376,7 @@ function bubbleStyle(it: Bubble) {
         <view class="hint-dot" />
         <view class="hint-texts">
           <text>每一次 +1，都是与自己的一次和解</text>
+          <text class="hint-tip">心魔上来时，先去做一件最轻的修行</text>
           <text v-if="cultivation.viewLastAt" class="hint-time">
             上次修行 {{ cultivation.viewLastAt }}
           </text>
@@ -639,33 +663,63 @@ function bubbleStyle(it: Bubble) {
 .item {
   position: absolute;
   z-index: 2;
-  min-width: 50px;
-  padding: 5px 10px;
+  /* 统一尺寸：高度取两字、宽度取三字，长名在内部滚动 */
+  width: 56px;
+  height: 28px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.44);
   box-shadow: 0 5px 12px -7px var(--n-shadow), inset 0 0 0 1px rgba(255, 255, 255, 0.5);
   font-size: 14.5px;
-  line-height: 1.2;
+  line-height: 1;
   letter-spacing: 0.3px;
   text-align: center;
   white-space: nowrap;
   animation: bob 5.4s ease-in-out infinite;
   transition: background 0.2s ease, box-shadow 0.2s ease;
 }
-/* 3 个字：缩小字号与内边距，成品尺寸与 2 字按钮一致 */
+/* 3 个字：略缩字号，尺寸不变 */
 .item.is-triple {
-  padding: 4px 5px;
-  font-size: 12.5px;
+  font-size: 13px;
+}
+/* 名称超过 3 字：固定宽度，内部横向滚动显示全名 */
+.orb .item.has-marquee {
+  padding: 0 7px;
+  justify-content: flex-start;
+  font-size: 13px;
+  text-align: left;
+}
+.orb .marquee {
+  display: flex;
+  width: max-content;
+  animation: marquee 7s linear infinite;
+}
+.marquee-text {
+  flex: 0 0 auto;
+  padding-right: 18px;
+  white-space: nowrap;
+}
+@keyframes marquee {
+  0%,
+  12% {
+    transform: translateX(0);
+  }
+  82%,
+  100% {
+    transform: translateX(-50%);
+  }
 }
 /* 4~5 个按钮时整体收紧 */
+/* 4~5 个按钮时只缩字号，尺寸保持一致 */
 .orb.is-many .item {
-  min-width: 42px;
-  padding: 4px 7px;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .orb.is-many .item.is-triple {
-  padding: 3px 4px;
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .item.sample {
   opacity: 0.62;
@@ -673,8 +727,6 @@ function bubbleStyle(it: Bubble) {
 }
 /* 目标侧：加深文字、提亮气泡，提高对比度；整体略透；按钮略大于心魔侧 */
 .orb-plus .item {
-  min-width: 56px;
-  padding: 6px 11px;
   font-size: 15.5px;
   opacity: 0.8;
   /* color: var(--n-text); */
@@ -684,17 +736,13 @@ function bubbleStyle(it: Bubble) {
   box-shadow: 0 6px 14px -8px var(--n-shadow), inset 0 0 0 1px rgba(255, 255, 255, 0.9);
 }
 .orb-plus .item.is-triple {
-  padding: 5px 6px;
-  font-size: 13.5px;
+  font-size: 14px;
 }
 .orb-plus.is-many .item {
-  min-width: 48px;
-  padding: 5px 8px;
-  font-size: 13.5px;
+  font-size: 14px;
 }
 .orb-plus.is-many .item.is-triple {
-  padding: 4px 5px;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 /* 心魔侧：文字更浅、气泡更透，弱化视觉 */
 .orb-minus .item {
@@ -996,6 +1044,13 @@ function bubbleStyle(it: Bubble) {
   flex-direction: column;
   gap: 3px;
 }
+.hint-tip {
+  font-size: 10.5px;
+  letter-spacing: 0.6px;
+  color: var(--n-accentDim);
+  opacity: 0.9;
+}
+
 .hint-time {
   font-size: 10px;
   letter-spacing: 0.8px;

@@ -6,7 +6,7 @@
     "dev": "uni",
     "dev:mp-weixin": "uni -p mp-weixin",
     "dev:app": "uni -p app",
-    "build:h5": "uni build",
+    "build": "uni build",
     "build:mp-weixin": "uni build -p mp-weixin",
     "build:app": "uni build -p app",
     "type-check": "vue-tsc --noEmit"

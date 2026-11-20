@@ -7,6 +7,9 @@ export const icons: Record<string, string> = {
   /* Q 版指示手势：食指朝上，用于指向首页中间的「心 法」入口 */
   'hand-point':
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M19.4 29.6V12.2a4.3 4.3 0 0 1 8.6 0v10.6"/><path d="M28 22.8v-1.6a3.6 3.6 0 0 1 7.2 0v6.4"/><path d="M35.2 27.6v-1a3.2 3.2 0 0 1 3.2 3.2v2.6"/><path d="M19.4 29.6c-4.6 0-6.8 2.3-6.8 6 0 3.7 3 6.6 6.9 6.6h9.9c4.2 0 7.6-3.4 7.6-7.6v-3.6"/></svg>',
+  /* 微信品牌标识（聊天气泡 + 眼睛），用于登录入口 */
+  wechat:
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M9.3 3.4C5.3 3.4 2 6.2 2 9.6c0 1.9 1 3.6 2.6 4.8l-.6 2 2.2-1.1c.8.2 1.7.4 2.6.4h.4a5.7 5.7 0 0 1-.2-1.4c0-3.6 3.5-6.4 7.7-6.4h.4C16 5.6 12.9 3.4 9.3 3.4zm-2 3.3a1 1 0 1 1 0 2 1 1 0 0 1 0-2zm4.6 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2z"/><path d="M22 14.2c0-2.9-2.9-5.3-6.4-5.3s-6.4 2.4-6.4 5.3 2.9 5.3 6.4 5.3c.7 0 1.4-.1 2.1-.3l1.9 1-.5-1.7c1.7-1 2.9-2.6 2.9-4.3zm-8.6-.8a.9.9 0 1 1 0-1.8.9.9 0 0 1 0 1.8zm4.3 0a.9.9 0 1 1 0-1.8.9.9 0 0 1 0 1.8z"/></svg>',
   palette:
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.4-.3-.3-.5-.8-.5-1.3 0-1.1.9-2 2-2H17a5 5 0 0 0 5-5c0-3.5-3-6.3-6.8-6.3z"/><circle cx="7.5" cy="12" r="1.2"/><circle cx="10.5" cy="7.5" r="1.2"/><circle cx="15" cy="8.5" r="1.2"/></svg>',
 
@@ -48,5 +51,21 @@ export const icons: Record<string, string> = {
   'deco-cloud':
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 80" width="160" height="80"><g fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round"><path d="M14 46c10-14 28-14 36-2 8-10 24-8 28 4 10-4 20 0 22 8"/><path d="M32 60c8-8 20-8 26 0" opacity=".6"/><path d="M6 28c8-6 18-4 22 4" opacity=".45"/></g></svg>',
   'deco-mountain':
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 160" width="400" height="160" preserveAspectRatio="none"><path d="M0 126l46-40 34 24 52-54 44 48 36-26 48 46 40-32 50 34" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/><path d="M0 148l60-32 44 20 60-42 52 36 46-22 58 38 40-20 40 22" fill="none" stroke="currentColor" stroke-width="0.8" opacity=".55" stroke-linejoin="round"/></svg>'
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 160" width="400" height="160" preserveAspectRatio="none"><path d="M0 126l46-40 34 24 52-54 44 48 36-26 48 46 40-32 50 34" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/><path d="M0 148l60-32 44 20 60-42 52 36 46-22 58 38 40-20 40 22" fill="none" stroke="currentColor" stroke-width="0.8" opacity=".55" stroke-linejoin="round"/></svg>',
+
+  /* ---------- 关于 / 反馈 / 更新 ---------- */
+  info:
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.6"/><path d="M12 11.2v4.8"/><circle cx="12" cy="7.6" r="1.1" fill="currentColor" stroke="none"/></svg>',
+  mail:
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.4" y="5.4" width="17.2" height="13.2" rx="2.4"/><path d="M4.6 7.2 12 12.6l7.4-5.4"/></svg>',
+  update:
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 3.6v3.8h-3.8"/></svg>',
+  shield:
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.2 19 5.8v5.3c0 4.3-2.9 7.4-7 9.2-4.1-1.8-7-4.9-7-9.2V5.8z"/><path d="M9 12.1l2 2 4-4"/></svg>',
+  sparkle:
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.4l1.9 5.4 5.4 1.9-5.4 1.9L12 18l-1.9-5.4-5.4-1.9 5.4-1.9z"/><path d="M18.6 15.6l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9z" opacity=".7"/></svg>',
+  pen:
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 5.3l4 4L9.6 18.4 4 19.8l1.4-5.6z"/><path d="M12.7 7.3l4 4"/></svg>',
+  send:
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11.8 20.5 4 13 20.4l-2.5-7.3z"/><path d="M10.5 13.1 20.5 4"/></svg>'
 }

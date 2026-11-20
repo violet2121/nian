@@ -2,14 +2,26 @@ import { defineStore } from 'pinia'
 import {
   buildHistoryExport,
   createRecord,
-  HISTORY_LIMIT,
   parseHistoryImport,
   sanitizeRecord,
   type HistoryRecord
 } from '@/logic/history'
+import { HISTORY_LIMIT } from '@/config/history'
 import type { GoalType } from '@/logic/goals'
 
-const STORAGE_KEY = 'nian-history'
+/** 旧版单 key（仅用于迁移） */
+const LEGACY_KEY = 'nian-history'
+/** 分片元信息：记录分片数量 */
+const META_KEY = 'nian-history:meta'
+/** 每个分片的记录条数：1000 条约 130KB，低于小程序单 key 1MB 限制 */
+const CHUNK_SIZE = 1000
+
+function chunkKey(index: number): string {
+  return `nian-history:v2:${index}`
+}
+
+/** 防抖写入：连续点击时合并成一次落盘 */
+let persistTimer: ReturnType<typeof setTimeout> | null = null
 
 interface State {
   /** 最新记录在最前 */
@@ -37,20 +49,64 @@ export const useHistoryStore = defineStore('history', {
   actions: {
     restore() {
       try {
-        const data = uni.getStorageSync(STORAGE_KEY)
-        if (Array.isArray(data)) {
-          this.records = data
+        const total = Number(uni.getStorageSync(META_KEY)) || 0
+        if (total > 0) {
+          const all: unknown[] = []
+          for (let i = 0; i < total; i++) {
+            const part = uni.getStorageSync(chunkKey(i))
+            if (Array.isArray(part)) all.push(...part)
+          }
+          this.records = all
             .map((i: unknown) => sanitizeRecord(i))
             .filter((i): i is HistoryRecord => !!i)
             .slice(0, HISTORY_LIMIT)
+          return
+        }
+        // 迁移旧版单 key 数据
+        const legacy = uni.getStorageSync(LEGACY_KEY)
+        if (Array.isArray(legacy)) {
+          this.records = legacy
+            .map((i: unknown) => sanitizeRecord(i))
+            .filter((i): i is HistoryRecord => !!i)
+            .slice(0, HISTORY_LIMIT)
+          this.persistNow()
+          uni.removeStorageSync(LEGACY_KEY)
         }
       } catch (e) {
         /* ignore */
       }
     },
+    /** 立即写入缓存（清空、导入等不可丢的操作走这里） */
+    persistNow() {
+      if (persistTimer) {
+        clearTimeout(persistTimer)
+        persistTimer = null
+      }
+      this.writeChunks()
+    },
+    /** 防抖写入：300ms 内的多次新增只写一次盘 */
     persist() {
+      if (persistTimer) clearTimeout(persistTimer)
+      persistTimer = setTimeout(() => {
+        persistTimer = null
+        this.writeChunks()
+      }, 300)
+    },
+    /**
+     * 分片写入：每 1000 条一个 key。
+     * 小程序单个 key 上限 1MB，10000 条放一个 key 会写失败，必须拆分。
+     */
+    writeChunks() {
       try {
-        uni.setStorageSync(STORAGE_KEY, this.records)
+        const prev = Number(uni.getStorageSync(META_KEY)) || 0
+        const total = Math.ceil(this.records.length / CHUNK_SIZE)
+        for (let i = 0; i < total; i++) {
+          uni.setStorageSync(chunkKey(i), this.records.slice(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE))
+        }
+        uni.setStorageSync(META_KEY, total)
+        // 记录变少后清掉多余分片
+        for (let i = total; i < prev; i++) uni.removeStorageSync(chunkKey(i))
+        uni.removeStorageSync(LEGACY_KEY)
       } catch (e) {
         /* ignore */
       }
@@ -63,7 +119,7 @@ export const useHistoryStore = defineStore('history', {
     },
     clear() {
       this.records = []
-      this.persist()
+      this.persistNow()
     },
     exportJson(): string {
       return buildHistoryExport(this.records)
@@ -77,7 +133,7 @@ export const useHistoryStore = defineStore('history', {
         this.records = [...this.records, ...fresh]
           .sort((a, b) => b.at.localeCompare(a.at))
           .slice(0, HISTORY_LIMIT)
-        this.persist()
+        this.persistNow()
       }
       return { added: fresh.length, skipped: records.length - fresh.length }
     }
