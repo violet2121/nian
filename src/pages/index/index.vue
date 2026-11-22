@@ -137,7 +137,7 @@ function closeSub() {
 <template>
   <view class="shell" :style="theme.varStyle">
     <view class="pane-wrap">
-      <HomePane v-show="tab === 'home'" @open-goals="openGoals" />
+      <HomePane v-show="tab === 'home'" @open-goals="openGoals" @open-advanced="openAdvanced" />
       <BoxPane
         v-show="tab === 'box'"
         @open-history="openHistory"

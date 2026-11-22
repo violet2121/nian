@@ -23,6 +23,9 @@ function toDraft(list: RealmStage[]): DraftRow[] {
 const draftRealms = ref<DraftRow[]>(toDraft(settings.realms))
 const draftDemons = ref<DraftRow[]>(toDraft(settings.demons))
 
+/** 列表上方的分段：目标（修为门槛）/ 心魔（魔气阈值） */
+const tab = ref<'goal' | 'demon'>('goal')
+
 function toStages(rows: DraftRow[]): RealmStage[] {
   return rows.map((r) => ({ name: r.name, threshold: Number(r.threshold) }))
 }
@@ -85,33 +88,35 @@ async function onSave() {
         <text class="warn-text">已入「{{ cultivation.demonName }}」，请及时回头</text>
       </view>
 
-      <!-- 修仙 · 修为门槛（原「正向境界」，配色与魔修对调） -->
-      <view class="sec-head">
-        <text class="n-sec-title is-danger">修仙 · 修为门槛</text>
+      <!-- 分段：目标 / 心魔 -->
+      <view class="thr-tabs">
+        <view class="thr-tab" :class="{ on: tab === 'goal' }" @tap="tab = 'goal'">目标</view>
+        <view class="thr-tab" :class="{ on: tab === 'demon' }" @tap="tab = 'demon'">心魔</view>
       </view>
-      <view class="n-group">
-        <view v-for="(row, i) in draftRealms" :key="row.name" class="n-row thr-row">
-          <text class="thr-name is-danger">{{ row.name }}</text>
-          <view class="thr-input">
-            <input v-model="draftRealms[i].threshold" type="number" class="thr-field" />
-          </view>
-        </view>
-      </view>
-      <text class="hint">门槛为「累计修为」，需从 0 开始严格递增</text>
 
-      <!-- 魔修境界（配色与修仙对调） -->
-      <view class="sec-head">
-        <text class="n-sec-title">魔修境界 · 魔气值阈值</text>
-      </view>
-      <view class="n-group">
-        <view v-for="(row, i) in draftDemons" :key="row.name" class="n-row thr-row">
-          <text class="thr-name">{{ row.name }}</text>
-          <view class="thr-input">
-            <input v-model="draftDemons[i].threshold" type="number" class="thr-field" />
+      <template v-if="tab === 'goal'">
+        <view class="n-group">
+          <view v-for="(row, i) in draftRealms" :key="row.name" class="n-row thr-row">
+            <text class="thr-name is-danger">{{ row.name }}</text>
+            <view class="thr-input">
+              <input v-model="draftRealms[i].threshold" type="number" class="thr-field" />
+            </view>
           </view>
         </view>
-      </view>
-      <text class="hint">魔气值 = 点「−1」的次数累计，只增不减</text>
+        <text class="hint">门槛为「累计修为」，需从 0 开始严格递增</text>
+      </template>
+
+      <template v-else>
+        <view class="n-group">
+          <view v-for="(row, i) in draftDemons" :key="row.name" class="n-row thr-row">
+            <text class="thr-name">{{ row.name }}</text>
+            <view class="thr-input">
+              <input v-model="draftDemons[i].threshold" type="number" class="thr-field" />
+            </view>
+          </view>
+        </view>
+        <text class="hint">魔气值 = 点「−1」的次数累计，只增不减</text>
+      </template>
 
       <view class="foot-tip">
         <text class="foot-tip-text">修改不会立刻生效，需点击「保存」并在弹窗中二次确认</text>
@@ -180,10 +185,34 @@ async function onSave() {
   color: var(--n-dangerDim);
 }
 
-.sec-head {
+/* 目标 / 心魔 分段 */
+.thr-tabs {
+  display: inline-flex;
+  gap: 2px;
+  margin: 22px 0 14px;
+  padding: 3px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.5);
+  border: 1px solid var(--n-border);
+}
+.thr-tab {
+  min-width: 62px;
+  height: 30px;
+  padding: 0 14px;
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  font-size: 13px;
+  letter-spacing: 2px;
+  color: var(--n-textDim);
+  transition: all 0.2s ease;
+}
+.thr-tab.on {
+  background: linear-gradient(155deg, var(--n-accentSoft), var(--n-accent) 62%, var(--n-accentDeep));
+  color: var(--n-textOnAccent);
+  font-weight: 600;
+  box-shadow: 0 8px 16px -12px var(--n-shadow);
 }
 
 .thr-row {
@@ -196,9 +225,6 @@ async function onSave() {
   color: var(--n-text);
 }
 .thr-name.is-danger {
-  color: var(--n-dangerDim);
-}
-.n-sec-title.is-danger {
   color: var(--n-dangerDim);
 }
 .thr-input {

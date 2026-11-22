@@ -293,7 +293,7 @@ function onTile(t: Tile) {
   border-radius: 999px;
   background: var(--n-border);
   color: var(--n-textFaint);
-  font-size: 9.5px;
+  font-size: 10px;
   letter-spacing: 1px;
 }
 .tile-tag.is-enter {

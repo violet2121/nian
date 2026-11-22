@@ -17,7 +17,7 @@ interface State {
 }
 
 export const DEFAULT_HABIT_COUNT = 1
-export const DEFAULT_GOAL_COUNT = 3
+export const DEFAULT_GOAL_COUNT = 5
 export const MAX_HOME_COUNT = 5
 
 /** 数量限制在 1 ~ 5，非法值回落到默认值 */

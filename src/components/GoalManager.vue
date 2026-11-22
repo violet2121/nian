@@ -819,7 +819,7 @@ function doClearGoals() {
   flex: 0 0 auto;
   padding: 1px 6px;
   border-radius: 999px;
-  font-size: 9px;
+  font-size: 10px;
   letter-spacing: 0.6px;
   color: var(--n-accentDeep);
   background: var(--n-accentDim);
@@ -876,7 +876,7 @@ function doClearGoals() {
   flex: 0 0 auto;
   padding: 1px 7px;
   border-radius: 999px;
-  font-size: 9px;
+  font-size: 10px;
   letter-spacing: 0.6px;
   color: var(--n-textFaint);
   border: 1px solid var(--n-border);

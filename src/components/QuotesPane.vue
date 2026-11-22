@@ -476,7 +476,7 @@ async function restoreDefaults() {
 }
 .book-sub {
   margin-top: 5px;
-  font-size: 9.5px;
+  font-size: 10px;
   letter-spacing: 1px;
   color: rgba(150, 128, 100, 0.85);
 }
@@ -579,7 +579,7 @@ async function restoreDefaults() {
   text-align: center;
 }
 .book-foot-text {
-  font-size: 9.5px;
+  font-size: 10px;
   letter-spacing: 1px;
   color: rgba(150, 128, 100, 0.8);
 }

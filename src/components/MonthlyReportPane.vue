@@ -305,7 +305,7 @@ async function onDownload() {
   letter-spacing: 1.6px;
 }
 .card-tag {
-  font-size: 9.5px;
+  font-size: 10px;
   letter-spacing: 1px;
   padding: 2px 8px;
   border-radius: 999px;

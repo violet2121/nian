@@ -302,7 +302,7 @@ function onPieSelect(kind: 'goal' | 'demon') {
   color: var(--n-accentDeep);
 }
 .week-tag {
-  font-size: 9px;
+  font-size: 10px;
   padding: 1px 6px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.7);
@@ -411,7 +411,7 @@ function onPieSelect(kind: 'goal' | 'demon') {
   letter-spacing: 1.6px;
 }
 .card-tag {
-  font-size: 9.5px;
+  font-size: 10px;
   letter-spacing: 0.8px;
   padding: 2px 8px;
   border-radius: 999px;
@@ -497,11 +497,11 @@ function onPieSelect(kind: 'goal' | 'demon') {
 .dist-pct {
   width: 32px;
   text-align: right;
-  font-size: 9.5px;
+  font-size: 10px;
   color: var(--n-textFaint);
 }
 .dist-tip {
-  font-size: 9.5px;
+  font-size: 10px;
   line-height: 1.6;
   color: var(--n-textFaint);
 }

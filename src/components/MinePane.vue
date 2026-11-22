@@ -4,6 +4,7 @@ import { useGoalsStore } from '@/stores/goals'
 import { useCultivationStore } from '@/stores/cultivation'
 import { useAuthStore } from '@/stores/auth'
 import { requestUpdate } from '@/logic/update'
+import { toast } from '@/utils/ui'
 import AppIcon from '@/components/ui/AppIcon.vue'
 
 const emit = defineEmits<{
@@ -23,6 +24,23 @@ const auth = useAuthStore()
 /** 加载失败的头像地址，失败时回退到默认图标 */
 const badAvatar = ref('')
 const showAvatar = computed(() => !!auth.avatarUrl && auth.avatarUrl !== badAvatar.value)
+
+/** 联系我们：群二维码弹层 + 全屏查看 */
+const contactOpen = ref(false)
+const qrViewerOpen = ref(false)
+const CONTACT_EMAIL = 'contact@example.com'
+
+function copyEmail() {
+  uni.setClipboardData({
+    data: CONTACT_EMAIL,
+    success: () => {
+      // 小程序复制后系统会自动提示，这里只给 H5/App 补一条
+      // #ifndef MP-WEIXIN
+      toast('邮箱已复制')
+      // #endif
+    }
+  })
+}
 
 const goalSummary = computed(() =>
   goals.count ? `已添加 ${goals.count} 项` : '把想改的、想做的写下来'
@@ -127,16 +145,47 @@ function onProfile() {
           <text class="n-arrow">›</text>
         </view>
         <!-- #endif -->
-        <view class="n-row">
+        <view class="n-row" @tap="contactOpen = true">
           <view class="n-row-icon">
             <AppIcon name="mail" :size="18" tone="accentDeep" />
           </view>
           <view class="n-row-main">
             <text class="n-row-title">联系我们</text>
-            <text class="n-row-sub">contact@example.com</text>
+            <text class="n-row-sub">微信群 · contact@example.com</text>
           </view>
+          <text class="n-arrow">›</text>
         </view>
       </view>
+    </view>
+
+    <!-- 联系我们：微信群二维码（居中弹框） -->
+    <view v-if="contactOpen" class="contact-mask" @tap="contactOpen = false">
+      <view class="contact-dialog" @tap.stop>
+        <view class="contact-head">
+          <text class="contact-title">联系我们</text>
+          <text class="contact-close" @tap="contactOpen = false">关闭</text>
+        </view>
+        <view class="qr-wrap">
+          <image class="qr-img" src="/static/pic/wx-code.png" mode="widthFix" show-menu-by-longpress
+            @tap="qrViewerOpen = true" />
+        </view>
+        <text class="qr-tip">扫码加入「一念之间」微信群</text>
+        <!-- #ifdef MP-WEIXIN -->
+        <text class="qr-sub">点击可放大 · 长按可识别二维码</text>
+        <!-- #endif -->
+        <view class="mail-line">
+          <text class="mail-label">邮箱</text>
+          <text class="mail-text">{{ CONTACT_EMAIL }}</text>
+          <text class="mail-copy" @tap="copyEmail">复制</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 全屏查看二维码：长按保存 / 识别 -->
+    <view v-if="qrViewerOpen" class="qr-viewer" @tap="qrViewerOpen = false">
+      <image class="qr-viewer-img" src="/static/pic/wx-code.png" mode="widthFix" show-menu-by-longpress
+        @tap.stop />
+      <text class="qr-viewer-hint">长按保存 / 识别二维码 · 点击空白关闭</text>
     </view>
   </view>
 </template>
@@ -252,5 +301,131 @@ function onProfile() {
   width: 1px;
   height: 22px;
   background: var(--n-border);
+}
+
+/* ---------------- 联系我们 ---------------- */
+.contact-mask {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 120;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(58, 46, 32, 0.36);
+}
+.contact-dialog {
+  width: 100%;
+  max-width: 320px;
+  padding: 18px 20px 20px;
+  box-sizing: border-box;
+  border-radius: 24px;
+  background: linear-gradient(180deg, var(--n-surface), var(--n-bg));
+  border: 1px solid var(--n-border);
+  box-shadow: 0 26px 60px -28px var(--n-shadow);
+}
+.contact-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.contact-title {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 1.6px;
+  color: var(--n-text);
+}
+.contact-close {
+  font-size: 12px;
+  letter-spacing: 1px;
+  color: var(--n-textFaint);
+}
+.qr-wrap {
+  display: flex;
+  justify-content: center;
+  padding: 14px 0 12px;
+}
+.qr-img {
+  width: 208px;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 14px 30px -22px var(--n-shadow);
+}
+.qr-tip {
+  display: block;
+  text-align: center;
+  font-size: 13px;
+  letter-spacing: 1px;
+  color: var(--n-text);
+}
+.qr-sub {
+  display: block;
+  margin-top: 7px;
+  padding: 0 10px;
+  text-align: center;
+  font-size: 10.5px;
+  line-height: 1.8;
+  letter-spacing: 0.4px;
+  color: var(--n-textFaint);
+}
+.mail-line {
+  margin-top: 16px;
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.62);
+  border: 1px solid var(--n-border);
+}
+.mail-label {
+  font-size: 10.5px;
+  letter-spacing: 1px;
+  color: var(--n-textFaint);
+}
+.mail-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 13px;
+  letter-spacing: 0.4px;
+  color: var(--n-textDim);
+}
+.mail-copy {
+  flex: 0 0 auto;
+  padding: 4px 10px;
+  border-radius: 9px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  color: var(--n-accentDeep);
+  background: var(--n-accentDim);
+}
+
+.qr-viewer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: rgba(24, 20, 14, 0.88);
+}
+.qr-viewer-img {
+  width: 82vw;
+  border-radius: 14px;
+  background: #fff;
+}
+.qr-viewer-hint {
+  margin-top: 18px;
+  font-size: 11px;
+  letter-spacing: 1px;
+  color: rgba(255, 255, 255, 0.66);
 }
 </style>

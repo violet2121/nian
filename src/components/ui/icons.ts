@@ -7,6 +7,12 @@ export const icons: Record<string, string> = {
   /* Q 版指示手势：食指朝上，用于指向首页中间的「心 法」入口 */
   'hand-point':
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M19.4 29.6V12.2a4.3 4.3 0 0 1 8.6 0v10.6"/><path d="M28 22.8v-1.6a3.6 3.6 0 0 1 7.2 0v6.4"/><path d="M35.2 27.6v-1a3.2 3.2 0 0 1 3.2 3.2v2.6"/><path d="M19.4 29.6c-4.6 0-6.8 2.3-6.8 6 0 3.7 3 6.6 6.9 6.6h9.9c4.2 0 7.6-3.4 7.6-7.6v-3.6"/></svg>',
+
+  /* 毛笔风格的勾 / 叉：粗主笔 + 细飞白，用于白金首页目标与心魔行首 */
+  'brush-check':
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M4.3 12.8c1.8 1 3.4 2.4 4.8 4.2 3.5-5.6 6.8-9.2 10.8-11.7" stroke-width="2.5"/><path d="M5.4 13.6c1.4.8 2.7 2 3.8 3.6 3.1-4.9 6.1-8.3 9.6-10.7" stroke-width="1" opacity=".45"/></svg>',
+  'brush-cross':
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M6.2 6.4c3.2 3.6 6.7 7.2 11.2 11.1" stroke-width="2.5"/><path d="M18 5.9C14 9.9 10 13.9 5.9 18.1" stroke-width="2.5"/><path d="M7.4 7.4c2.9 3.2 6.1 6.3 9.9 9.8" stroke-width=".9" opacity=".4"/><path d="M16.8 7c-3.5 3.5-7 7-10.4 10.4" stroke-width=".9" opacity=".4"/></svg>',
   /* 微信品牌标识（聊天气泡 + 眼睛），用于登录入口 */
   wechat:
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M9.3 3.4C5.3 3.4 2 6.2 2 9.6c0 1.9 1 3.6 2.6 4.8l-.6 2 2.2-1.1c.8.2 1.7.4 2.6.4h.4a5.7 5.7 0 0 1-.2-1.4c0-3.6 3.5-6.4 7.7-6.4h.4C16 5.6 12.9 3.4 9.3 3.4zm-2 3.3a1 1 0 1 1 0 2 1 1 0 0 1 0-2zm4.6 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2z"/><path d="M22 14.2c0-2.9-2.9-5.3-6.4-5.3s-6.4 2.4-6.4 5.3 2.9 5.3 6.4 5.3c.7 0 1.4-.1 2.1-.3l1.9 1-.5-1.7c1.7-1 2.9-2.6 2.9-4.3zm-8.6-.8a.9.9 0 1 1 0-1.8.9.9 0 0 1 0 1.8zm4.3 0a.9.9 0 1 1 0-1.8.9.9 0 0 1 0 1.8z"/></svg>',
