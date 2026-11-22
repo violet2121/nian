@@ -6,6 +6,7 @@ const emit = defineEmits<{
   (e: 'open-history'): void
   (e: 'open-report'): void
   (e: 'open-weekly'): void
+  (e: 'open-quotes'): void
 }>()
 
 interface Tile {
@@ -14,16 +15,17 @@ interface Tile {
   desc: string
   soon: boolean
   /** 卡片主色：敦煌矿物色（藤黄 / 石青 / 石绿 / 朱砂） */
-  tone: 'gold' | 'cyan' | 'green' | 'red'
+  tone: 'gold' | 'cyan' | 'green' | 'red' | 'purple'
 }
 
 const tiles: Tile[] = [
-  { key: 'history', name: '修炼轨迹', desc: '千里之行，始于足下。', soon: false, tone: 'gold' },
+  { key: 'history', name: '修炼轨迹', desc: '千里之行，始于足下。', soon: false, tone: 'green' },
   { key: 'weekly', name: '修行录', desc: '本周修行命书', soon: false, tone: 'cyan' },
   { key: 'report', name: '修仙月报', desc: '本月修行小结', soon: false, tone: 'red' },
-  { key: 'badge', name: '徽章', desc: '修行印记', soon: true, tone: 'cyan' },
-  { key: 'achieve', name: '成就', desc: '里程碑', soon: true, tone: 'green' },
-  { key: 'quote', name: '语录', desc: '一念之得', soon: true, tone: 'gold' }
+  { key: 'quote', name: '心法', desc: '一念心法，随身提醒', soon: false, tone: 'gold' },
+
+  // { key: 'badge', name: '徽章', desc: '修行印记', soon: true, tone: 'cyan' },
+  { key: 'achieve', name: '境界', desc: '里程碑', soon: true, tone: 'purple' },
 ]
 
 function soon() {
@@ -41,6 +43,10 @@ function onTile(t: Tile) {
   }
   if (t.key === 'weekly') {
     emit('open-weekly')
+    return
+  }
+  if (t.key === 'quote') {
+    emit('open-quotes')
     return
   }
   emit('open-history')
@@ -84,7 +90,7 @@ function onTile(t: Tile) {
           <text class="tile-name">{{ t.name }}</text>
           <text class="tile-desc">{{ t.desc }}</text>
           <text class="tile-tag" :class="{ 'is-enter': !t.soon }">
-            {{ t.soon ? '开发中' : '进入' }}
+            {{ t.soon ? '敬请期待' : '进入' }}
           </text>
         </view>
       </view>
@@ -259,6 +265,11 @@ function onTile(t: Tile) {
   /* 朱砂 */
   background: linear-gradient(160deg, #f5d9d1 0%, #fbece7 62%, #fdf7f4 100%);
   border-color: rgba(190, 118, 104, 0.3);
+}
+.tile.tone-purple {
+  /* 紫色 */
+  background: linear-gradient(160deg, #b0a5e4 0%, #d9c5f4 32%, #e9d5f4 80%);
+  border-color: rgba(116, 69, 184, 0.3);
 }
 .tile.tone-cyan .tile-desc,
 .tile.tone-green .tile-desc,

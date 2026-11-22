@@ -216,10 +216,23 @@
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
+  overflow-x: hidden;
   padding: 4px 20px 8px;
   /* H5 下 uni-scroll-view 默认 content-box，padding 会把内容整体撑出右边界 */
   width: 100%;
   box-sizing: border-box;
+}
+/* H5 的滚动条会压住右侧内容（计数、色点等），抽屉内统一隐藏滚动条 */
+.n-sheet-body::-webkit-scrollbar,
+.n-sheet-body .uni-scroll-view::-webkit-scrollbar,
+.n-sheet-body .uni-scroll-view-content::-webkit-scrollbar {
+  width: 0 !important;
+  height: 0 !important;
+  display: none !important;
+}
+.n-sheet-body .uni-scroll-view {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
 
 .n-sheet-foot {
@@ -297,6 +310,8 @@
 }
 
 .n-input {
+  width: 100%;
+  box-sizing: border-box;
   height: 46px;
   display: flex;
   align-items: center;
@@ -310,12 +325,16 @@
 
 .n-input input,
 .n-input .uni-input-input {
+  width: 100%;
+  min-width: 0;
   color: var(--n-text);
   font-size: 14px;
   height: 100%;
 }
 
 .n-textarea {
+  width: 100%;
+  box-sizing: border-box;
   padding: 12px 14px;
   border-radius: 14px;
   background: rgba(255, 255, 255, 0.62);
@@ -331,10 +350,23 @@
   font-size: 13px;
   line-height: 1.7;
   width: 100%;
+  box-sizing: border-box;
 }
 
-.n-ph {
-  color: var(--n-textFaint);
+.n-ph,
+.uni-input-placeholder.n-ph,
+.uni-textarea-placeholder.n-ph {
+  color: var(--n-textFaint) !important;
   opacity: 0.8;
   font-size: 13px;
+}
+
+/* 大块文本框的占位文字：比常规更淡，避免在宣纸底色上显得过重 */
+/* uni-h5 自带 .uni-textarea-placeholder{color:#757575}，同权重且后加载会覆盖，这里提权兜底 */
+.n-ph-soft,
+.uni-textarea-placeholder.n-ph-soft,
+.uni-input-placeholder.n-ph-soft {
+  color: rgba(150, 128, 100, 0.66) !important;
+  font-size: 13px;
+  line-height: 1.7;
 }

@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useCultivationStore } from '@/stores/cultivation'
 import { useGoalsStore } from '@/stores/goals'
 import { useHistoryStore } from '@/stores/history'
+import { useQuotesStore } from '@/stores/quotes'
 import { useSettingsStore } from '@/stores/settings'
 import { useThemeStore } from '@/stores/theme'
 import { skinOrder, skinMeta } from '@/theme/skins'
-import { INNER_MANTRA } from '@/logic/goals'
+import { colorOf as quoteColor } from '@/logic/quotes'
 import type { SkinId } from '@/theme/types'
 import AppIcon from '@/components/ui/AppIcon.vue'
 
@@ -15,8 +16,31 @@ const emit = defineEmits<{ (e: 'open-goals'): void }>()
 const cultivation = useCultivationStore()
 const goals = useGoalsStore()
 const history = useHistoryStore()
+const quotes = useQuotesStore()
 const settings = useSettingsStore()
 const theme = useThemeStore()
+
+quotes.restore()
+
+/* ---------------- 心法轮播 ---------------- */
+const quoteIdx = ref(0)
+/** 首页只取列表前 N 条参与轮播（条数在「心法」页设置） */
+const quoteList = computed(() => quotes.items.slice(0, quotes.homeLimit))
+const currentQuote = computed(() => {
+  const list = quoteList.value
+  if (!list.length) return null
+  return list[quoteIdx.value % list.length]
+})
+let quoteTimer: ReturnType<typeof setInterval> | null = null
+onMounted(() => {
+  // 上下滚动播放：每 5.2 秒换下一条
+  quoteTimer = setInterval(() => {
+    if (quoteList.value.length > 1) quoteIdx.value = (quoteIdx.value + 1) % quoteList.value.length
+  }, 5200)
+})
+onUnmounted(() => {
+  if (quoteTimer) clearInterval(quoteTimer)
+})
 
 /* ---------------- 派生状态 ---------------- */
 const progress = computed(() => cultivation.progress)
@@ -219,7 +243,7 @@ function bubbleStyle(it: Bubble) {
     <view class="topbar">
       <view class="brand">
         <view class="brand-dot" />
-        <text class="brand-name">一念之间</text>
+        <text class="brand-name">一念习惯</text>
       </view>
       <view class="top-right">
         <!-- <view class="streak">
@@ -291,10 +315,11 @@ function bubbleStyle(it: Bubble) {
 
         <!-- 中间插画：点击直达目标管理 -->
         <view class="center-art" @tap="emit('open-goals')">
-          <text class="art-label">心 法</text>
+          <!-- <text class="art-label">心 法</text> -->
           <view class="art-svg">
             <AppIcon name="taiji" :w="68" :h="98" tone="accentDeep" />
           </view>
+          <text class="art-label">目标设置</text>
         </view>
 
         <!-- 目标 · 加分 -->
@@ -344,10 +369,17 @@ function bubbleStyle(it: Bubble) {
         </view>
       </view>
 
-      <!-- 内功咒语 -->
+      <!-- 心法轮播：内容来自「百宝箱 · 心法」，超过两行省略 -->
       <view class="inner-line">
-        <text class="inner-tag">修炼</text>
-        <text class="inner-mantra">{{ INNER_MANTRA }}</text>
+        <text class="inner-tag">心法</text>
+        <view class="mantra-slot">
+          <text
+            v-if="currentQuote"
+            :key="currentQuote.id"
+            class="inner-mantra quote-in"
+          >{{ currentQuote.text }}</text>
+          <text v-else class="inner-mantra">去「百宝箱 · 心法」写下第一句提醒</text>
+        </view>
       </view>
 
       <!-- 进度卡 -->
@@ -376,7 +408,6 @@ function bubbleStyle(it: Bubble) {
         <view class="hint-dot" />
         <view class="hint-texts">
           <text>每一次 +1，都是与自己的一次和解</text>
-          <text class="hint-tip">心魔上来时，先去做一件最轻的修行</text>
           <text v-if="cultivation.viewLastAt" class="hint-time">
             上次修行 {{ cultivation.viewLastAt }}
           </text>
@@ -784,7 +815,17 @@ function bubbleStyle(it: Bubble) {
 .art-svg {
   margin-top: 2px;
   animation: artFloat 7s ease-in-out infinite;
-}@keyframes artFloat {
+}
+/* 插画下方引导：提示这里可以进入目标设置 */
+.art-hint {
+  margin-top: 2px;
+  font-size: 10px;
+  letter-spacing: 1.4px;
+  padding-left: 1.4px;
+  color: var(--n-textFaint);
+  opacity: 0.85;
+}
+@keyframes artFloat {
   0%, 100% { translate: 0 0; }
   50% { translate: 0 -4px; }
 }
@@ -938,14 +979,34 @@ function bubbleStyle(it: Bubble) {
   color: var(--n-accentDeep);
   background: var(--n-accentDim);
 }
-.inner-mantra {
+.mantra-slot {
   flex: 1 1 auto;
   min-width: 0;
-  font-size: 11.5px;
+  overflow: hidden;
+}
+.inner-mantra {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 12px;
   line-height: 1.5;
   letter-spacing: 0.8px;
   color: var(--n-textFaint);
-  
+}
+/* 轮播切换：从下方滑入 */
+.quote-in {
+  animation: quoteIn 0.52s ease both;
+}
+@keyframes quoteIn {
+  0% {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 /* 进度卡 */

@@ -210,7 +210,7 @@ async function confirmProfile() {
             <AppIcon name="wechat" :size="22" color="#fff" />
             <text class="auth-btn-text">微信一键授权登录</text>
           </view>
-          <!-- <text class="auth-note">登录后可将修行数据同步到云端（开发中）</text> -->
+          <!-- <text class="auth-note">登录后可将修行数据同步到云端</text> -->
           <!-- #endif -->
         </view>
 

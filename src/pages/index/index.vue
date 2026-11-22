@@ -9,6 +9,7 @@ import GoalManager from '@/components/GoalManager.vue'
 import HistoryPane from '@/components/HistoryPane.vue'
 import MonthlyReportPane from '@/components/MonthlyReportPane.vue'
 import WeeklyPane from '@/components/WeeklyPane.vue'
+import QuotesPane from '@/components/QuotesPane.vue'
 import HistoryReminderDialog from '@/components/HistoryReminderDialog.vue'
 import AdvancedSettings from '@/components/AdvancedSettings.vue'
 import SettingsPage from '@/components/SettingsPage.vue'
@@ -33,6 +34,7 @@ type SubPage =
   | 'history'
   | 'report'
   | 'weekly'
+  | 'quotes'
   | 'advanced'
   | 'settings'
   | 'login'
@@ -104,6 +106,9 @@ function openReport() {
 function openWeekly() {
   sub.value = 'weekly'
 }
+function openQuotes() {
+  sub.value = 'quotes'
+}
 function openAdvanced() {
   sub.value = 'advanced'
 }
@@ -138,6 +143,7 @@ function closeSub() {
         @open-history="openHistory"
         @open-report="openReport"
         @open-weekly="openWeekly"
+        @open-quotes="openQuotes"
       />
       <MinePane
         v-show="tab === 'mine'"
@@ -157,6 +163,7 @@ function closeSub() {
     <HistoryPane v-if="sub === 'history'" @back="closeSub" />
     <MonthlyReportPane v-if="sub === 'report'" @back="closeSub" />
     <WeeklyPane v-if="sub === 'weekly'" @back="closeSub" />
+    <QuotesPane v-if="sub === 'quotes'" @back="closeSub" />
     <AdvancedSettings v-if="sub === 'advanced'" @back="closeSub" />
     <SettingsPage v-if="sub === 'settings'" @back="closeSub" />
     <LoginPage v-if="sub === 'login'" @back="closeSub" />

@@ -2,6 +2,7 @@
 import { onHide, onLaunch } from '@dcloudio/uni-app'
 import { useThemeStore } from '@/stores/theme'
 import { useHistoryStore } from '@/stores/history'
+import { useQuotesStore } from '@/stores/quotes'
 import { initUpdate } from '@/logic/update'
 
 const theme = useThemeStore()
@@ -9,6 +10,8 @@ const theme = useThemeStore()
 onLaunch(() => {
   // 首屏直接进入，无登录门；启动即恢复并应用皮肤
   theme.init()
+  // 心法用于首页轮播，启动时先恢复，避免闪一下默认句
+  useQuotesStore().restore()
   // 监听小程序新版本就绪（H5 无此能力，内部已判空）
   initUpdate()
 })

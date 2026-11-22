@@ -99,6 +99,13 @@ const form = reactive({
 
 const templateList = computed(() => templatesOf(form.type))
 
+/** 类型切换后的暖心提示：目标=积累美好，心魔=训练大脑 */
+const typeHint = computed(() =>
+  form.type === 'habit'
+    ? '目标很小并不是问题，你在为了成功而训练大脑。'
+    : '为人生增添美好事物。'
+)
+
 function resetForm() {
   editingId.value = ''
   editingCreatedAt.value = ''
@@ -348,27 +355,27 @@ function doClearGoals() {
             </view>
           </view>
         </view>
-
-        <text class="list-foot">
-          首页显示目标 {{ settings.goalCount }} 项 · 心魔 {{ settings.habitCount }} 项
-        </text>
       </template>
     </view>
 
-    <!-- 新增按钮 -->
+    <!-- 新增按钮：固定在底部，内容区独立滚动 -->
     <view v-if="goals.count" class="fab-bar">
       <view class="n-btn" @tap="openCreate('goal')">添加目标 / 心魔</view>
+      <text class="list-foot">
+        首页显示前 {{ settings.goalCount }} 项目标 · 前 {{ settings.habitCount }} 项心魔
+      </text>
     </view>
 
     <!-- 新增 / 编辑 -->
     <view v-if="sheetOpen" class="n-mask" @tap="closeSheet">
-      <view class="n-sheet" @tap.stop>
+      <view class="n-sheet sheet-tall" @tap.stop>
         <view class="n-sheet-head">
           <text class="n-sheet-title">{{ editingId ? '编辑' : '添加' }}</text>
           <text class="n-sheet-close" @tap="closeSheet">关闭</text>
         </view>
 
-        <scroll-view scroll-y class="n-sheet-body">
+        <!-- 小程序端：enhanced + show-scrollbar 才能真正隐藏纵向滚动条 -->
+        <scroll-view scroll-y enhanced :show-scrollbar="false" class="n-sheet-body">
           <!-- 类型 -->
           <view class="type-row">
             <view class="n-chip" :class="{ 'is-active': form.type === 'goal' }" @tap="switchType('goal')">目标 +1</view>
@@ -377,8 +384,13 @@ function doClearGoals() {
             </view>
           </view>
 
+          <!-- 温馨提示：随目标 / 心魔切换 -->
+          <view class="type-hint" :class="form.type === 'habit' ? 'is-habit' : 'is-goal'">
+            <text class="type-hint-text">{{ typeHint }}</text>
+          </view>
+
           <!-- 模板 -->
-          <text class="n-sec-title">快速选择</text>
+          <text class="n-label mt-4 mb-2 inline-block">快速选择</text>
           <view class="chip-wrap">
             <view v-for="t in templateList" :key="t.name" class="n-chip"
               :class="{ 'is-active': form.name === t.name, 'is-habit': form.type === 'habit' }"
@@ -417,7 +429,7 @@ function doClearGoals() {
               <text class="n-count">{{ form.note.length }}/{{ LIMITS.note }}</text>
             </view>
             <view class="n-textarea">
-              <textarea v-model="form.note" :maxlength="LIMITS.note" placeholder="写下为什么要改掉它，或具体做法"
+              <textarea v-model="form.note" :maxlength="LIMITS.note" placeholder="写下原因或具体做法"
                 placeholder-class="n-ph" :auto-height="true" />
             </view>
           </view>
@@ -477,12 +489,8 @@ function doClearGoals() {
     </view>
 
     <!-- 输入确认 -->
-    <ClearConfirmDialog
-      v-model:visible="clearGoalsOpen"
-      title="清除所有目标数据"
-      desc="此操作会删除全部目标与心魔（内功保留），且不可恢复。"
-      @confirm="doClearGoals"
-    />
+    <ClearConfirmDialog v-model:visible="clearGoalsOpen" title="清除所有目标数据" desc="此操作会删除全部目标与心魔（内功保留），且不可恢复。"
+      @confirm="doClearGoals" />
   </view>
 </template>
 
@@ -533,6 +541,7 @@ function doClearGoals() {
   justify-content: center;
   border-radius: 50%;
 }
+
 .tool-gear:active {
   background: rgba(255, 255, 255, 0.62);
 }
@@ -562,6 +571,7 @@ function doClearGoals() {
 .head-right {
   margin-right: 96px;
 }
+
 /* #endif */
 
 /* 首页展示设置 */
@@ -639,19 +649,23 @@ function doClearGoals() {
   border: 1px solid var(--n-border);
   background: rgba(255, 255, 255, 0.55);
 }
+
 .danger-row:active {
   background: var(--n-dangerDim);
 }
+
 .danger-main {
   flex: 1 1 auto;
   min-width: 0;
 }
+
 .danger-title {
   display: block;
   font-size: 13px;
   letter-spacing: 0.8px;
   color: var(--n-danger);
 }
+
 .danger-sub {
   display: block;
   margin-top: 3px;
@@ -659,6 +673,7 @@ function doClearGoals() {
   letter-spacing: 0.6px;
   color: var(--n-textFaint);
 }
+
 .danger-arrow {
   flex: 0 0 auto;
   font-size: 16px;
@@ -869,9 +884,9 @@ function doClearGoals() {
 
 .list-foot {
   display: block;
-  margin: 16px 0 4px;
+  margin: 10px 0 8px;
   text-align: center;
-  font-size: 10.5px;
+  font-size: 12px;
   letter-spacing: 0.8px;
   color: var(--n-textFaint);
   opacity: 0.8;
@@ -880,15 +895,35 @@ function doClearGoals() {
 /* FAB 区 */
 .fab-bar {
   flex: 0 0 auto;
-  padding: 8px 18px calc(env(safe-area-inset-bottom, 0px) + 12px);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, var(--n-surface) 60%);
+  padding: 10px 18px calc(env(safe-area-inset-bottom, 0px) + 12px);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, var(--n-surface) 55%);
 }
 
 /* 表单 */
+.sheet-tall {
+  height: 80vh;
+  max-height: 80vh;
+}
 .type-row {
   display: flex;
   gap: 8px;
   margin: 6px 0 4px;
+}
+
+/* 类型提示：只留一行暖色文字，不抢内容 */
+.type-hint {
+  margin-top: 10px;
+  padding: 0 2px;
+}
+.type-hint-text {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.7;
+  letter-spacing: 0.6px;
+  color: #7c5516;
+}
+.type-hint.is-habit .type-hint-text {
+  color: var(--n-secondaryDeep);
 }
 
 .chip-wrap {
@@ -900,7 +935,7 @@ function doClearGoals() {
 
 /* 快速选择：用底色填充提高辨识度，避免浅色背景上看不清 */
 .chip-wrap .n-chip {
-  background: var(--n-track);
+  /* background: var(--n-track); */
   border-color: var(--n-textFaint);
   color: var(--n-text);
   box-shadow: none;

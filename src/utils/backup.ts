@@ -7,6 +7,7 @@ const BACKUP_KEYS = [
   'nian-settings',
   'nian-cultivation',
   'nian-history',
+  'nian-quotes',
   'nian-theme'
 ] as const
 

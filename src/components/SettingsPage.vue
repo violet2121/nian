@@ -4,6 +4,7 @@ import { useSettingsStore } from '@/stores/settings'
 import { useCultivationStore } from '@/stores/cultivation'
 import { useGoalsStore } from '@/stores/goals'
 import { useHistoryStore } from '@/stores/history'
+import { useQuotesStore } from '@/stores/quotes'
 import { useThemeStore } from '@/stores/theme'
 import { skinMeta } from '@/theme/skins'
 import { confirmModal, toast } from '@/utils/ui'
@@ -35,6 +36,7 @@ const settings = useSettingsStore()
 const cultivation = useCultivationStore()
 const goals = useGoalsStore()
 const history = useHistoryStore()
+const quotes = useQuotesStore()
 const theme = useThemeStore()
 const auth = useAuthStore()
 
@@ -66,6 +68,8 @@ function reloadFromBackup(data: BackupData) {
   goals.restore()
   if (!('nian-history' in data)) history.clear()
   history.restore()
+  // 心法：备份里有才覆盖，旧备份不重置用户现有语句
+  if ('nian-quotes' in data) quotes.restore(true)
 }
 
 async function onExportData() {
