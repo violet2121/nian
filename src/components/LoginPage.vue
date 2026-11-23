@@ -31,7 +31,9 @@ const qrReady = computed(() => !!qrUrl.value)
 const pendingAvatar = ref('')
 const pendingNick = ref('')
 
-// 登录方式：小程序只有微信；H5 / App 默认账号密码，可手动切到微信
+// 登录方式：小程序只有微信登录；H5 / App 只开放账号密码登录
+// （微信登录的 H5 扫码 / App 授权暂未开放，入口已从模板隐藏，实现先留着，
+//   恢复时在模板里把「微信登录」tab 放回来即可）
 let initialMode: 'wechat' | 'account' = 'account'
 // #ifdef MP-WEIXIN
 initialMode = 'wechat'
@@ -203,13 +205,8 @@ async function confirmProfile() {
         </view>
       </view>
       <view v-else class="login-box">
-        <!-- 登录方式切换（小程序只有微信登录，不显示） -->
-        <!-- #ifndef MP-WEIXIN -->
-        <view class="mode-switch">
-          <view class="mode-item" :class="{ active: authMode === 'wechat' }" @tap="authMode = 'wechat'">微信登录</view>
-          <view class="mode-item" :class="{ active: authMode === 'account' }" @tap="authMode = 'account'">账号登录</view>
-        </view>
-        <!-- #endif -->
+        <!-- 登录方式切换已去掉：小程序只有微信登录，H5 / App 只有账号密码登录。
+             微信登录的 H5 扫码 / App 授权暂未开放，恢复时把「微信登录 / 账号登录」两个 tab 放回这里即可。 -->
 
         <!-- 微信登录 -->
         <view v-if="authMode === 'wechat'" class="mode-panel">

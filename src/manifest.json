@@ -19,10 +19,15 @@
         "modules" : {},
         "distribute" : {
             "android" : {
-                "permissions" : [ "android.permission.WRITE_EXTERNAL_STORAGE" ]
+                "permissions" : [
+                    "<uses-permission android:name=\"android.permission.WRITE_EXTERNAL_STORAGE\"/>"
+                ]
             },
             "ios" : {
-                "dSYMs" : false
+                "dSYMs" : false,
+                "privacyDescription" : {
+                    "NSPhotoLibraryAddUsageDescription" : "用于将「联系我们」二维码保存到系统相册"
+                }
             },
             "sdkConfigs" : {},
             "icons" : {

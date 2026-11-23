@@ -1,114 +1,125 @@
-# nian
+# 一念之间
 
-#### 介绍
-{**以下是 Gitee 平台说明，您可以替换此简介**
-Gitee 是 OSCHINA 推出的基于 Git 的代码托管平台（同时支持 SVN）。专为开发者提供稳定、高效、安全的云端软件开发协作平台
-无论是个人、团队、或是企业，都能够用 Gitee 实现代码托管、项目管理、协作开发。企业项目请看 [https://gitee.com/enterprises](https://gitee.com/enterprises)}
+> 把「改变消极习惯、多做积极行为」做成一场一个人的修仙。
 
-#### 软件架构
-软件架构说明
+「一念之间」是一款**微习惯打卡**应用：每一次克制冲动是「降魔」，每一次完成目标都是「修为」。
+这里没有排行榜，也没有社交压力——它更像一本私人修行录，只用来和自己的昨天对照。
 
+三端同一套代码：**H5 / Android App / 微信小程序**。
 
-#### 安装教程
+---
 
-1.  xxxx
-2.  xxxx
-3.  xxxx
+## 设计取向
 
-#### 问题排查
+- **降低行动门槛**：目标可以小到「听一首歌」「看一分钟风景」，先让「做到」比「对抗」更容易。
+- **叙事化反馈**：修为累积 → 境界称号；心魔累积 → 魔气与魔修境界，用修仙的隐喻替代道德评判。
+- **数据是你的**：默认全部存在本机，随时可导出成一份 JSON 带走。
 
-- **Node 版本**：`@dcloudio/vite-plugin-uni` 要求 Node `>=22.12.0`。若出现 `EBADENGINE` 警告或构建 / HMR 异常，先用 `node -v` 确认版本，再用 fnm（或 nvm）切到 22：
+---
 
-  ```bash
-  fnm install 22 && fnm default 22
-  node -v
-  npm install
-  ```
+## 功能
 
-  当前仓库暂未提交 `.nvmrc`，建议本地固定 Node 22；如需团队统一，可补充 `.nvmrc`（内容 `22`）和 `package.json` 的 `engines` 字段。
+| 模块 | 能做什么 |
+| --- | --- |
+| **首页** | 修为境界与称号、连续修行天数、目标 / 心魔圆圈：点「+1」记一次修为，点心魔记一次魔气 |
+| **目标与心魔** | 自定义想做的事与想戒的事，控制首页圆圈数量，内置常用模板，支持长按拖动排序 |
+| **修行录** | 按天回看每一次 +1 / −1，支持按类型与名称筛选，可导出为 JSON |
+| **修仙月报** | 当月修为与魔气统计、最长连续目标 / 连续心魔、月度明细导出（CSV） |
+| **修行周报** | 七日对比柱状图、修为与心魔占比环形图、24 小时分布、按周翻页，并给出针对本周的建议 |
+| **心法** | 记录提醒自己的话（心法），支持自定义颜色与内置心法恢复 |
+| **进阶设置** | 自定义境界门槛与魔修阈值，保存后即时影响称号与进度展示 |
+| **我的 / 设置** | 资料与统计、主题皮肤（暖疗 / 白金）、演示模式、云端备份与同步、用户数据导出导入、意见反馈、隐私政策与用户协议 |
 
-- **依赖版本**：`@dcloudio/*`、`vue`、`pinia`、`typescript`、`vite`、`vue-tsc`、`tailwindcss` 已精确锁定版本；`vue-i18n`、`@dcloudio/types`、`autoprefixer`、`postcss` 仍为 `^` 范围版本。项目已提交 `package-lock.json`，请使用 `npm ci` 安装，不要用 `npm install` 重算依赖树。
+其它细节：演示模式可一键载入样例数据（只影响展示，不动真实数据）；周报支持向前的历史周翻阅。
 
-- **暂不锁定范围版本**：如需完全可复现，可将上述 `^` 依赖改为精确版本，并执行 `npm config set save-exact true` 后再安装。
+---
 
-#### uniCloud 云开发（微信登录）
+## 技术栈
 
-项目后端使用 uniCloud（支付宝云空间）。微信登录的 AppSecret 只存于云函数，前端不持有。
+- **框架**：uni-app + Vue 3 + TypeScript + Pinia
+- **样式**：CSS 变量主题 token（运行时注入，支持换肤）+ Tailwind 工具类
+- **图表**：原生 canvas 自绘（柱状图 / 环形图 / 24 小时分布），无图表库依赖
+- **多端**：条件编译区分 H5 / App / 小程序，不用运行时 UA 判断
+- **存储**：本地存储为主，修炼记录按量分片；可选账号与云端备份用于跨设备同步
 
-> 重要：本项目用 `uniCloud-alipay` 目录（支付宝云）。云函数调用依赖 HBuilderX 注入服务空间信息，用 `npm run dev:mp-weixin` 这类纯 CLI 方式构建出的产物里没有 `uniCloud` 对象，调用会报「uniCloud 不可用」。请用 HBuilderX 打开本项目并「运行到小程序模拟器」。
+---
 
-##### 一、uniCloud 侧操作步骤（简略）
+## 目录结构
 
-1. 注册并登录 DCloud 账号，完成实名认证（[unicloud.dcloud.net.cn](https://unicloud.dcloud.net.cn)）。
-2. 在 HBuilderX 中：右键项目根目录 →「创建 uniCloud 云开发环境」→ 选择「支付宝云」空间。代码目录已含 `uniCloud-alipay`，HBuilderX 会自动识别。
-3. 依次右键 `uniCloud-alipay/cloudfunctions` 下的 `login`、`get-profile`、`update-profile`、`h5-callback`、`submit-feedback`、`register`、`password-login`、`backup-data`、`restore-data` →「上传部署」。
-4. 云数据库：**必须先把表建出来**（云函数不会自动建表）。项目已在 `uniCloud-alipay/database/` 放好 5 个 schema（`users`、`sessions`、`accounts`、`feedbacks`、`backups`，权限全为「仅管理端可读写」）。在 HBuilderX 中右键 `database` 目录 →「上传所有 DB Schema」即可自动建表；也可以在控制台用「创建空表」逐个新建（集合 = 数据表，同一概念）。
-5. 云存储：`avatars/` 头像上传需要云存储权限允许客户端上传，否则小程序「完善资料」上传头像会静默失败。
-6. （仅 H5 扫码登录需要）为 `h5-callback` 云函数开启「云函数 URL 化」，得到 https 回调地址。
+```
+src/
+├─ pages/          页面（薄壳，只做路由与主题注入）
+├─ components/     业务组件（首页、修行录、月报、周报、设置…）
+│  └─ ui/          通用组件与图表
+├─ stores/         Pinia：settings / goals / history / cultivation / quotes / theme / auth
+├─ logic/          纯逻辑：境界、月报与周报统计、演示数据、隐私与更新
+├─ theme/          皮肤定义与 CSS 变量注入
+├─ utils/          备份、文件导入导出、canvas、桌面端适配等
+├─ styles/         全局样式（页面骨架 n-page / n-header / n-body）
+└─ static/         随包发布的图片资源
+design-assets/     设计素材（不参与打包）
+```
 
-##### 二、项目中需要配置（详细）
+---
 
-1. **云函数微信凭据（AppID / AppSecret，放服务端）**
-   - 打开 `uniCloud-alipay/cloudfunctions/login/index.js`，填写 `WX_CONFIG`：
-     - `'mp-weixin'.appid / 'mp-weixin'.secret`：小程序（公众平台 → 开发管理 → 开发设置）
-     - `app.appid / app.secret`：移动应用（开放平台，App 登录用）
-     - `h5.appid / h5.secret`：网站应用（开放平台，H5 扫码用）
-   - 打开 `uniCloud-alipay/cloudfunctions/h5-callback/index.js`，填写 `WX_CONFIG.h5` 和 `FRONTEND_URL`（你的 H5 正式地址）。
-   - 更安全：把上述值放 uniCloud 控制台「云函数 → 配置 → 环境变量」，再用 `process.env.XXX` 读取（当前代码里 `mp.secret` 仍是硬编码，建议上线前迁移）。
+## 本地开发
 
-2. **前端 H5 扫码配置（`src/config.ts`）**
-   - `h5.appid`：网站应用 AppID。
-   - `h5.redirectUri`：`h5-callback` 云函数 URL 化后的 https 地址。
-   - 该域名需加入开放平台「网站应用」的授权回调域。
+要求 **Node ≥ 22.12**（Vite 插件的最低版本要求）。
 
-3. **小程序 AppID**
-   - `src/manifest.json` 的 `mp-weixin.appid`（当前 `wx0000000000000000`，请确认是否为正式号，且与云函数 `WX_CONFIG.mp.appid` 一致）。
+```bash
+npm ci            # 依赖已锁定，请用 ci 而不是 install
+npm run dev       # H5
+npm run dev:app   # App（建议配合 HBuilderX 运行到真机）
+npm run dev:mp-weixin
+```
 
-4. **头像昵称**
-   - 小程序用 `open-type="chooseAvatar"` + `type="nickname"` 获取头像昵称；
-   - 头像先上传到 uniCloud 云存储（`avatars/` 目录）得到 fileID，再随 `update-profile` 写入用户资料。
+构建与检查：
 
-##### 三、接口约定
+```bash
+npm run type-check      # 提交前必跑
+npm run build           # H5      → dist/build/h5
+npm run build:app       # App     → dist/build/app
+npm run build:mp-weixin # 小程序  → dist/build/mp-weixin
+```
 
-云函数统一返回 `{ code: 0, data }` 表示成功，`{ code: 1, message }` 表示失败。
+产物说明：
 
-| 云函数 | 入参 | 出参（data） |
-| --- | --- | --- |
-| `login` | `{ platform, code }` | `{ token, openid, unionid?, nickname?, avatarUrl? }` |
-| `get-profile` | `{ token }` | `{ openid, nickname, avatarUrl, unionid? }` |
-| `update-profile` | `{ token, nickname?, avatarUrl? }` | `{ openid, nickname?, avatarUrl? }` |
-| `h5-callback` | URL 化 `?code=&state=` | 302 跳转回前端（带 token） |
-| `submit-feedback` | `{ content, contact?, token? }` | `{ id }`（写入 `feedbacks` 集合） |
-| `register` | `{ account, password }` | `{ token, uid, account, nickname }`（查重，写 `accounts` 集合） |
-| `password-login` | `{ account, password }` | `{ token, uid, account, nickname }` |
-| `backup-data` | `{ token, payload }` | `{ size, updatedAt }`（整包 JSON 写入 `backups` 集合，>10MB 拒绝） |
-| `restore-data` | `{ token }` | `{ payload, updatedAt }`（读取当前用户云端备份） |
+- H5 是静态站点，任意静态服务器可托管；
+- 小程序产物用微信开发者工具导入 `dist/build/mp-weixin` 即可预览，正式发布与云能力相关步骤建议在 HBuilderX 中完成；
+- App 产物用 HBuilderX 打开 `dist/build/app`，云打包后安装到安卓真机。
 
-> 登录即注册（以 openid 为唯一身份）。如需用户名密码登录、手机号登录、找回密码等，可后续引入 uni-id 方案。
+---
 
-##### 四、后期目标数据同步（预留）
+## 数据与隐私
 
-后续新增云函数 `sync-goals`（上传本地目标/心魔数据）与 `pull-goals`（拉取），数据存云数据库 `goals` 集合；前端在 `logic/` 与 `stores/` 层加同步入口即可，无需改动现有 UI。
+- **默认本地**：目标、修为、修炼记录、设置全部保存在本机，不上传服务器。
+- **备份文件**：设置页的「导出用户数据」会生成一份 JSON（含目标、修为、设置与修炼记录），「导入用户数据」可完整覆盖还原；修行录与月报另有纯文本导出。
+- **分片存储**：修炼记录超过一定条数后按片存储，避免单条存储超限导致写入失败；对外仍表现为一份连续记录。
+- **可选账号**：登录只用于云端备份与跨设备同步；不需要同步时可以完全不用登录。密码以加盐哈希形式保存，不存明文。
+- **隐私文档**：应用内内置隐私政策与用户协议页面。
 
-#### 使用说明
+---
 
-1.  xxxx
-2.  xxxx
-3.  xxxx
+## 多端差异（开发时注意）
 
-#### 参与贡献
+| 端 | 关键差异 |
+| --- | --- |
+| **H5** | 采用文档原生滚动（非内层滚动容器）；桌面端自动模拟成手机宽度居中显示，外部填充主题色 |
+| **App** | 文件导入导出走系统文件选择器（SAF），不写死下载目录；二维码支持长按保存到相册 |
+| **微信小程序** | 图表使用 `canvas type="2d"`（同层渲染，跟随页面滚动）；头像昵称需走隐私授权流程 |
 
-1.  Fork 本仓库
-2.  新建 Feat_xxx 分支
-3.  提交代码
-4.  新建 Pull Request
+---
 
+## 开发约定
 
-#### 特技
+- 平台分支**只用条件编译**（`#ifdef APP-PLUS` / `#ifdef H5` / `#ifdef MP-WEIXIN`），不做运行时判断。
+- 颜色一律取主题 CSS 变量（`--n-accent` / `--n-text` / `--n-secondary` …），不硬编码色值，保证换肤一致。
+- 图表统一走 `utils/canvas.ts` 的 `getChartCtx()`，由它处理各端 canvas 差异。
+- 页面骨架固定为 `.n-page > .n-header + .n-body`，样式集中在 `styles/common.css`。
+- 提交前：`npm run type-check` + 三端构建全过。
 
-1.  使用 Readme\_XXX.md 来支持不同的语言，例如 Readme\_en.md, Readme\_zh.md
-2.  Gitee 官方博客 [blog.gitee.com](https://blog.gitee.com)
-3.  你可以 [https://gitee.com/explore](https://gitee.com/explore) 这个地址来了解 Gitee 上的优秀开源项目
-4.  [GVP](https://gitee.com/gvp) 全称是 Gitee 最有价值开源项目，是综合评定出的优秀开源项目
-5.  Gitee 官方提供的使用手册 [https://gitee.com/help](https://gitee.com/help)
-6.  Gitee 封面人物是一档用来展示 Gitee 会员风采的栏目 [https://gitee.com/gitee-stars/](https://gitee.com/gitee-stars/)
+---
+
+## 许可证
+
+[LGPL-3.0](./LICENSE)
