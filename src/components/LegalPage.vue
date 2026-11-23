@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+import { CONTACT_EMAIL } from '@/config'
 import AppIcon from '@/components/ui/AppIcon.vue'
 
 const props = defineProps<{
@@ -8,7 +10,10 @@ const props = defineProps<{
 
 const emit = defineEmits<{ (e: 'back'): void; (e: 'agree'): void }>()
 
-const CONTACT_EMAIL = 'contact@example.com'
+/** 未配置联系邮箱时的兜底说法：引导到应用内留言反馈 */
+const CONTACT_FALLBACK = '通过「我的 · 留言反馈」联系我们'
+const contactBy = computed(() => (CONTACT_EMAIL ? `联系 ${CONTACT_EMAIL}` : CONTACT_FALLBACK))
+const contactAction = computed(() => (CONTACT_EMAIL ? `请发送邮件至 ${CONTACT_EMAIL}` : CONTACT_FALLBACK))
 </script>
 
 <template>
@@ -45,13 +50,13 @@ const CONTACT_EMAIL = 'contact@example.com'
         <text class="doc-p">我们不会出售你的个人信息。仅在以下情形使用第三方服务：微信登录（获取 openid）、uniCloud 云服务（数据存储）。法律法规另有要求的除外。</text>
 
         <text class="doc-h">五、你的权利</text>
-        <text class="doc-p">你可以随时在「我的 · 设置」导出本机数据、修改资料；如需查询、更正或删除云端数据（含注销账号），请发送邮件至 {{ CONTACT_EMAIL }}，我们会在 15 个工作日内处理。</text>
+        <text class="doc-p">你可以随时在「我的 · 设置」导出本机数据、修改资料；如需查询、更正或删除云端数据（含注销账号），{{ contactAction }}，我们会在 15 个工作日内处理。</text>
 
         <text class="doc-h">六、未成年人</text>
         <text class="doc-p">未满 14 周岁的用户应在监护人同意与指导下使用本服务；如发现未经监护人同意收集了相关信息，我们会尽快删除。</text>
 
         <text class="doc-h">七、政策更新与联系</text>
-        <text class="doc-p">本政策更新时会在此页面公示。如有疑问，请联系 {{ CONTACT_EMAIL }}。</text>
+        <text class="doc-p">本政策更新时会在此页面公示。如有疑问，请{{ contactBy }}。</text>
       </template>
 
       <template v-else>
@@ -76,7 +81,8 @@ const CONTACT_EMAIL = 'contact@example.com'
         <text class="doc-p">条款更新时会在本页面公示。若你不同意更新内容，可停止使用并申请删除数据。</text>
 
         <text class="doc-h">七、联系我们</text>
-        <text class="doc-p">邮箱：{{ CONTACT_EMAIL }}</text>
+        <text v-if="CONTACT_EMAIL" class="doc-p">邮箱：{{ CONTACT_EMAIL }}</text>
+        <text v-else class="doc-p">{{ CONTACT_FALLBACK }}。</text>
       </template>
 
       <text class="doc-date">更新日期：2026 年 11 月 22 日</text>

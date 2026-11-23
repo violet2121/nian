@@ -79,6 +79,26 @@ npm run build:mp-weixin # Mini Program → dist/build/mp-weixin
   steps are best done from HBuilderX.
 - App output is opened in HBuilderX, cloud-packed, then installed on an Android device.
 
+### Configuration (local)
+
+No real accounts, addresses or keys are stored in the repository — only an empty template, `.env.example`:
+
+```bash
+cp .env.example .env.local   # then fill in real values; .env.local is git-ignored
+```
+
+`.env.local` holds the contact email, the grayscale allow-list, and the H5 website-app AppID / callback URL.
+**Empty values never break the build** — related UI degrades gracefully (e.g. with no contact email, the privacy
+page points users to the in-app feedback form instead).
+
+Cloud function keys bypass the frontend entirely and are read from cloud function environment variables
+(template: `uniCloud-alipay/cloudfunctions/login/wx.local.example.js`):
+`WX_MP_APPID / WX_MP_SECRET`, `WX_APP_APPID / WX_APP_SECRET`, `WX_H5_APPID / WX_H5_SECRET`, `ALLOW_ACCOUNTS`.
+In production, configure them in the uniCloud console only; the local `wx.local.js` is for debugging.
+
+> `VITE_*` variables are inlined into frontend bundles (H5 JS, Mini Program package, App assets),
+> so they may only hold public-but-uncommitted values. **Never put secrets such as AppSecret there.**
+
 ---
 
 ## Data & Privacy

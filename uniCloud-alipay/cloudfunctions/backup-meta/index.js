@@ -6,23 +6,17 @@
 const db = uniCloud.database()
 const sessions = db.collection('sessions')
 const backups = db.collection('backups')
-const DEMO_TOKEN = 'demo-admin'
 
 exports.main = async (event) => {
   const token = String((event && event.token) || '')
   if (!token) return { code: 1, message: '请先登录' }
 
-  let owner = ''
-  if (token === DEMO_TOKEN) {
-    owner = DEMO_TOKEN
-  } else {
-    const res = await sessions.where({ token }).get()
-    const sess = res.data && res.data[0]
-    if (!sess || (sess.expire && sess.expire < Date.now())) {
-      return { code: 1, message: '登录已过期，请重新登录' }
-    }
-    owner = sess.uid || sess.openid
+  const res = await sessions.where({ token }).get()
+  const sess = res.data && res.data[0]
+  if (!sess || (sess.expire && sess.expire < Date.now())) {
+    return { code: 1, message: '登录已过期，请重新登录' }
   }
+  const owner = sess.uid || sess.openid
   if (!owner) return { code: 1, message: '登录信息异常，请重新登录' }
 
   const found = await backups.where({ owner }).get()

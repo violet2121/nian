@@ -15,8 +15,6 @@ import {
   backupFileName,
   buildBackup,
   byteLength,
-  DEMO_BACKUP_LIMIT,
-  limitDemoBackup,
   parseBackup,
   readBackupMeta,
   writeBackupMeta,
@@ -25,6 +23,7 @@ import {
 import { fetchBackupMeta, downloadBackup, uploadBackup } from '@/api/backup'
 import { fetchProfile } from '@/api/auth'
 import { checkFeature } from '@/api/gate'
+import { CONTACT_EMAIL } from '@/config'
 import { DENY_MESSAGE } from '@/config/restriction'
 import { useAuthStore } from '@/stores/auth'
 import ClearConfirmDialog from '@/components/ClearConfirmDialog.vue'
@@ -109,7 +108,6 @@ async function onImportData() {
 
 /** 上传上限：超过视为异常数据，直接拦截 */
 const MAX_BACKUP_BYTES = 10 * 1024 * 1024
-const CONTACT_EMAIL = 'contact@example.com'
 
 const cloudBusy = ref(false)
 /** 上次备份时间：先用本地缓存占位，登录后从服务器刷新 */
@@ -163,27 +161,16 @@ async function onCloudBackup() {
   }
   const ok = await confirmModal({
     title: '备份到云端',
-    content: auth.isDemo
-      ? `演示账号最多只能上传 ${DEMO_BACKUP_LIMIT} 条目标/习惯数据与 ${DEMO_BACKUP_LIMIT} 条修炼轨迹，超出部分不会上传。确定继续吗？`
-      : '会把当前目标、修为、设置与修炼轨迹上传到云端，覆盖上一次的云端备份。确定继续吗？',
+    content: '会把当前目标、修为、设置与修炼轨迹上传到云端，覆盖上一次的云端备份。确定继续吗？',
     confirmText: '备份'
   })
   if (!ok) return
 
-  let payload = buildBackup()
-  // 演示账号：只上传前 N 条目标/习惯
-  let demoNote = ''
-  if (auth.isDemo) {
-    const limited = limitDemoBackup(payload)
-    payload = limited.text
-    if (limited.total > limited.kept) {
-      demoNote = `，仅上传前 ${limited.kept} 条（共 ${limited.total} 条）`
-    }
-  }
+  const payload = buildBackup()
   const size = byteLength(payload)
   // 防爆：数据量异常时不传，避免把数据库写爆
   if (size > MAX_BACKUP_BYTES) {
-    toast(`未知异常导致备份失败，请联系 ${CONTACT_EMAIL}`)
+    toast(`未知异常导致备份失败${CONTACT_EMAIL ? `，请联系 ${CONTACT_EMAIL}` : ''}`)
     return
   }
 
@@ -192,9 +179,9 @@ async function onCloudBackup() {
     const meta = await uploadBackup(auth.token, payload)
     writeBackupMeta({ at: meta.updatedAt, size: meta.size })
     lastBackup.value = { at: meta.updatedAt, size: meta.size }
-    toast(`已备份到云端（${formatSize(meta.size)}${demoNote}）`)
+    toast(`已备份到云端（${formatSize(meta.size)}）`)
   } catch (e: any) {
-    toast(e?.message || `备份失败，请联系 ${CONTACT_EMAIL}`)
+    toast(e?.message || `备份失败${CONTACT_EMAIL ? `，请联系 ${CONTACT_EMAIL}` : '，请稍后再试'}`)
   } finally {
     cloudBusy.value = false
   }
@@ -223,9 +210,7 @@ async function onCloudRestore() {
   cloudBusy.value = true
   try {
     const { payload } = await downloadBackup(auth.token)
-    // 演示账号同步同样只取前 N 条，避免把超大演示数据灌回本地
-    const text = auth.isDemo ? limitDemoBackup(payload).text : payload
-    const { data, error } = parseBackup(text)
+    const { data, error } = parseBackup(payload)
     if (error || !data) {
       toast(error || '云端备份已损坏')
       return
@@ -245,7 +230,6 @@ const accountOpen = ref(false)
 const accountMode = ref<'bind' | 'change'>('change')
 
 const passwordSub = computed(() => {
-  if (auth.isDemo) return '演示账号不支持修改密码'
   if (auth.openid && !auth.account) return '当前微信还未绑定账号（绑定暂未开放）'
   if (auth.account) return `当前账号：${auth.account}`
   return '使用原密码验证后修改'
@@ -254,10 +238,6 @@ const passwordSub = computed(() => {
 async function onEditPassword() {
   if (!auth.loggedIn) {
     toast('请先登录')
-    return
-  }
-  if (auth.isDemo) {
-    toast('演示账号不支持修改密码')
     return
   }
   // 微信登录：点击时实时检测是否已绑定账号

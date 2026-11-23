@@ -1,11 +1,3 @@
-/*
- * @Author: violet21 contact@example.com
- * @Date: 2026-11-20 02:48:57
- * @LastEditors: violet21 contact@example.com
- * @LastEditTime: 2026-11-20 02:56:18
- * @FilePath: /nian/code/uniCloud-alipay/cloudfunctions/restore-data/index.js
- * @Description: 
- */
 'use strict'
 /**
  * 云端恢复：读取当前用户的备份包。
@@ -17,9 +9,6 @@ const db = uniCloud.database()
 const sessions = db.collection('sessions')
 const backups = db.collection('backups')
 const { config, isOpen, isAllowedAccount } = require('gate-config')
-
-/** 内置演示账号的本地 token（与前端 stores/auth.ts 保持一致） */
-const DEMO_TOKEN = 'demo-admin'
 
 /** 灰度账号校验：以服务器时间为准，到期后对所有人开放 */
 async function accountGate(sess) {
@@ -64,19 +53,12 @@ exports.main = async (event, context) => {
   const token = String((event && event.token) || '')
   if (!token) return { code: 1, message: '请先登录' }
 
-  let owner = ''
-  let sess = null
-  if (token === DEMO_TOKEN) {
-    owner = DEMO_TOKEN
-  } else {
-    const res = await sessions.where({ token }).get()
-    const s = res.data && res.data[0]
-    if (!s || (s.expire && s.expire < Date.now())) {
-      return { code: 1, message: '登录已过期，请重新登录' }
-    }
-    sess = s
-    owner = s.uid || s.openid
+  const res = await sessions.where({ token }).get()
+  const sess = res.data && res.data[0]
+  if (!sess || (sess.expire && sess.expire < Date.now())) {
+    return { code: 1, message: '登录已过期，请重新登录' }
   }
+  const owner = sess.uid || sess.openid
   // 灰度限制：截止日期前仅允许指定账号
   if (!(await accountGate(sess))) return { code: 1, message: config.DENY_MESSAGE }
   if (!owner) return { code: 1, message: '登录信息异常，请重新登录' }

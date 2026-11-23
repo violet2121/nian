@@ -11,8 +11,6 @@ const backups = db.collection('backups')
 const { config, isOpen, isAllowedAccount } = require('gate-config')
 
 const MAX_BYTES = 10 * 1024 * 1024
-/** 内置演示账号的本地 token（与前端 stores/auth.ts 保持一致） */
-const DEMO_TOKEN = 'demo-admin'
 
 /** 灰度账号校验：以服务器时间为准，到期后对所有人开放 */
 async function accountGate(sess) {
@@ -66,17 +64,11 @@ exports.main = async (event, context) => {
   const token = String((event && event.token) || '')
   const payload = typeof (event && event.payload) === 'string' ? event.payload : ''
 
-  // 演示账号没有真实 session，单独给它一个公共备份位
-  let owner = ''
-  let sess = null
-  if (token === DEMO_TOKEN) {
-    owner = DEMO_TOKEN
-  } else {
-    sess = await getSession(token)
-    if (!sess) return { code: 1, message: '登录已过期，请重新登录' }
-    // 微信登录只有 openid，账号登录只有 uid，统一取一个用户标识
-    owner = sess.uid || sess.openid
-  }
+  // 必须持有有效登录态：token 只认 sessions 表里的记录
+  const sess = await getSession(token)
+  if (!sess) return { code: 1, message: '登录已过期，请重新登录' }
+  // 微信登录只有 openid，账号登录只有 uid，统一取一个用户标识
+  const owner = sess.uid || sess.openid
   // 灰度限制：截止日期前仅允许指定账号
   if (!(await accountGate(sess))) return { code: 1, message: config.DENY_MESSAGE }
   if (!payload) return { code: 1, message: '没有可备份的数据' }

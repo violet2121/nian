@@ -1,11 +1,3 @@
-/*
- * @Author: violet21 contact@example.com
- * @Date: 2026-11-19 03:07:59
- * @LastEditors: violet21 contact@example.com
- * @LastEditTime: 2026-11-19 23:39:48
- * @FilePath: /nian/code/uniCloud-alipay/cloudfunctions/h5-callback/index.js
- * @Description: 
- */
 'use strict'
 /**
  * H5 扫码登录回调云函数（需开启「云函数 URL 化」）。

@@ -6,6 +6,7 @@ import { useAuthStore } from '@/stores/auth'
 import { requestUpdate } from '@/logic/update'
 import { toast } from '@/utils/ui'
 import { useBackGuard } from '@/utils/back-guard'
+import { CONTACT_EMAIL } from '@/config'
 import AppIcon from '@/components/ui/AppIcon.vue'
 
 const emit = defineEmits<{
@@ -29,7 +30,6 @@ const showAvatar = computed(() => !!auth.avatarUrl && auth.avatarUrl !== badAvat
 /** 联系我们：群二维码弹层 + 全屏查看 */
 const contactOpen = ref(false)
 const qrViewerOpen = ref(false)
-const CONTACT_EMAIL = 'contact@example.com'
 
 /* 返回键优先关闭二维码 / 全屏查看 */
 useBackGuard(
@@ -185,7 +185,7 @@ function onProfile() {
           </view>
           <view class="n-row-main">
             <text class="n-row-title">联系我们</text>
-            <text class="n-row-sub">微信群 · contact@example.com</text>
+            <text class="n-row-sub">微信群{{ CONTACT_EMAIL ? ' · ' + CONTACT_EMAIL : '' }}</text>
           </view>
           <text class="n-arrow">›</text>
         </view>
@@ -222,7 +222,7 @@ function onProfile() {
         <!-- #ifdef H5 -->
         <text class="qr-sub">点击可放大</text>
         <!-- #endif -->
-        <view class="mail-line">
+        <view v-if="CONTACT_EMAIL" class="mail-line">
           <text class="mail-label">邮箱</text>
           <text class="mail-text">{{ CONTACT_EMAIL }}</text>
           <text class="mail-copy" @tap="copyEmail">复制</text>

@@ -1,11 +1,3 @@
-/*
- * @Author: violet21 contact@example.com
- * @Date: 2026-11-17 22:47:36
- * @LastEditors: violet21 contact@example.com
- * @LastEditTime: 2026-11-21 01:22:39
- * @FilePath: /nian/code/src/logic/demo.ts
- * @Description: 演示模式：仅用于展示，不写入、不覆盖用户真实数据
- */
 /** 演示模式：仅用于展示，不写入、不覆盖用户真实数据 */
 import type { GoalItem } from '@/logic/goals'
 

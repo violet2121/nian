@@ -1,11 +1,3 @@
-/*
- * @Author: violet21 contact@example.com
- * @Date: 2026-11-21 21:07:31
- * @LastEditors: violet21 contact@example.com
- * @LastEditTime: 2026-11-21 21:56:40
- * @FilePath: /nian/code/src/logic/quotes.ts
- * @Description: 
- */
 /**
  * 心法（语录）数据：内置语句、八种可选颜色、长度限制。
  * 纯数据与规则，不依赖 UI 与 store。

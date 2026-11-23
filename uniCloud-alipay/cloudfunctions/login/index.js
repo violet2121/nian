@@ -1,11 +1,3 @@
-/*
- * @Author: violet21 contact@example.com
- * @Date: 2026-11-19 03:07:43
- * @LastEditors: violet21 contact@example.com
- * @LastEditTime: 2026-11-19 23:42:31
- * @FilePath: /nian/code/uniCloud-alipay/cloudfunctions/login/index.js
- * @Description: 
- */
 'use strict'
 /**
  * 微信登录云函数：用授权 code 向微信换取 openid/unionid，签发 token，返回用户信息。
@@ -20,7 +12,8 @@ const db = uniCloud.database()
 const users = db.collection('users')
 const sessions = db.collection('sessions')
 
-// 密钥来源优先级：云函数环境变量 > 本目录 wx.local.js（已 gitignore）> 空
+// 密钥来源优先级：云函数环境变量 > 本目录 wx.local.js（已 gitignore，模板见 wx.local.example.js）> 空
+// 注意：仓库里不保存任何真实 AppID / AppSecret，缺失时对应平台登录会提示「配置缺失」。
 let localCfg = {}
 try {
   localCfg = require('./wx.local.js') || {}
@@ -29,7 +22,7 @@ try {
 }
 const WX_CONFIG = {
   'mp-weixin': {
-    appid: process.env.WX_MP_APPID || localCfg.mpAppId || 'wx0000000000000000',
+    appid: process.env.WX_MP_APPID || localCfg.mpAppId || '',
     secret: process.env.WX_MP_SECRET || localCfg.mpSecret || ''
   },
   app: {

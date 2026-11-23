@@ -53,13 +53,6 @@ function refreshQr() {
   qrState.value = randomState()
 }
 
-/** 点「演示账号」自动填入 */
-function fillDemo() {
-  accountAction.value = 'login'
-  account.value = 'admin'
-  password.value = 'admin'
-}
-
 async function doLogin() {
   if (!hasConsent()) {
     requestConsent('登录前需同意隐私政策')
@@ -80,21 +73,6 @@ async function submitAccount() {
     return
   }
   const acc = account.value.trim()
-  // 内置演示账号：不校验密码规则，也不请求云端
-  if (acc === 'admin') {
-    if (accountAction.value === 'register') {
-      toast('admin 为演示账号，请换一个')
-      return
-    }
-    if (password.value !== 'admin') {
-      toast('演示账号密码为 admin')
-      return
-    }
-    auth.demoLogin()
-    toast('已进入演示账号')
-    emit('back')
-    return
-  }
   if (!EMAIL_RE.test(acc) && !PHONE_RE.test(acc)) {
     toast('请输入正确的邮箱或手机号')
     return
@@ -254,7 +232,6 @@ async function confirmProfile() {
             <text>{{ accountAction === 'register' ? '注册并登录' : '登录' }}</text>
           </view>
           <text class="ac-hint">密码需 6-20 位，且同时包含数字和字母</text>
-          <!-- <text v-if="accountAction === 'login'" class="demo-hint" @tap="fillDemo">演示账号：admin / admin</text> -->
         </view>
         <!-- #endif -->
       </view>
@@ -535,14 +512,6 @@ async function confirmProfile() {
   font-size: 11px;
   letter-spacing: 0.6px;
   color: var(--n-textFaint);
-}
-.demo-hint {
-  margin-top: 8px;
-  text-align: center;
-  font-size: 11px;
-  letter-spacing: 0.6px;
-  color: var(--n-accentDeep);
-  opacity: 0.85;
 }
 
 .foot-tip {

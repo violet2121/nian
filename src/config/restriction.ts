@@ -4,7 +4,12 @@
  * 修改后需要重新发行前端才会生效。
  * 云端对应配置：uniCloud-alipay/cloudfunctions/common/gate-config/index.js
  * （云端判断以服务器时间为准，这里只是本地提前拦截，避免白发请求）
+ *
+ * 白名单账号来自 .env.local 的 VITE_ALLOW_ACCOUNTS，仓库里不出现真实账号。
  */
+import { ALLOW_ACCOUNTS } from '@/config'
+
+export { ALLOW_ACCOUNTS }
 
 /**
  * 本地拦截截止时间（东八区）。
@@ -12,9 +17,6 @@
  * 想关闭本地拦截，把它改成空字符串 ''。
  */
 export const LOCAL_CUTOFF = '2026-11-23T00:00:00+08:00'
-
-/** 灰度期白名单账号，不区分大小写，可写多个 */
-export const ALLOW_ACCOUNTS = ['contact@example.com']
 
 /** 被拦截时的提示文案 */
 export const DENY_MESSAGE = '未知异常，请联系管理员'

@@ -19,8 +19,6 @@ import { DENY_MESSAGE } from '@/config/restriction'
 import { toLocalAvatarUrl } from '@/utils/image'
 
 const STORAGE_KEY = 'nian-auth'
-/** 内置演示账号 token（本地登录态，不参与云端同步） */
-const DEMO_TOKEN = 'demo-admin'
 
 interface State {
   token: string
@@ -52,8 +50,6 @@ export const useAuthStore = defineStore('auth', {
   }),
   getters: {
     loggedIn: (s) => !!s.token,
-    /** 是否内置演示账号 admin */
-    isDemo: (s) => s.token === DEMO_TOKEN,
     displayName: (s) => s.nickname || s.account || '未登录'
   },
   actions: {
@@ -144,19 +140,6 @@ export const useAuthStore = defineStore('auth', {
       // #endif
     },
 
-    /** 内置演示账号（admin / admin）：仅本地登录态，不请求云端 */
-    demoLogin() {
-      this.token = DEMO_TOKEN
-      this.openid = ''
-      this.account = 'admin'
-      this.nickname = '演示账号'
-      this.avatarUrl = ''
-      this.avatarFileId = ''
-      this.unionid = ''
-      this.platform = detectPlatform()
-      this.persist()
-    },
-
     /** H5 扫码重定向回来后，从 URL / 启动参数消费 token */
     consumeCallback() {
       // #ifdef H5
@@ -217,7 +200,7 @@ export const useAuthStore = defineStore('auth', {
     },
 
     async fetchProfileSafe() {
-      if (!this.token || this.isDemo) return
+      if (!this.token) return
       try {
         const p = await fetchProfile(this.token)
         if (p.nickname) this.nickname = p.nickname
@@ -275,7 +258,7 @@ export const useAuthStore = defineStore('auth', {
 
     /** 同步资料到后端；后端未配置或同步失败时静默跳过（本地已保存） */
     async syncProfileSafe(avatarUrl: string) {
-      if (!this.token || this.isDemo) return
+      if (!this.token) return
       try {
         let fileId = this.avatarFileId
         if (avatarUrl) {
@@ -342,6 +325,8 @@ export const useAuthStore = defineStore('auth', {
           if (/^(wxfile:|blob:|http:\/\/tmp|https?:\/\/tmp)/.test(this.avatarUrl)) this.avatarUrl = ''
           this.unionid = d.unionid || ''
           this.platform = d.platform || ''
+          // 内置演示账号已下线：清掉历史遗留的本地登录态，避免停在「已登录但云端请求全部失败」的状态
+          if (this.token === 'demo-admin') this.logout()
         }
       } catch (e) {
         /* ignore */

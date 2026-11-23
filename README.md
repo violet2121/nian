@@ -88,6 +88,24 @@ npm run build:mp-weixin # 小程序  → dist/build/mp-weixin
 - 小程序产物用微信开发者工具导入 `dist/build/mp-weixin` 即可预览，正式发布与云能力相关步骤建议在 HBuilderX 中完成；
 - App 产物用 HBuilderX 打开 `dist/build/app`，云打包后安装到安卓真机。
 
+### 配置（本地）
+
+仓库里不保存任何真实账号、邮箱或密钥，只有一份空值模板 `.env.example`：
+
+```bash
+cp .env.example .env.local   # 再填真实值；.env.local 不会提交
+```
+
+`.env.local` 里可配置：联系邮箱、灰度白名单账号、H5 网站应用 AppID 与回调地址。
+**留空的项不会让构建失败**，对应界面会自动隐藏或降级（例如联系邮箱为空时，隐私政策会引导到应用内「留言反馈」）。
+
+云函数侧的密钥不经过前端配置，只读云函数环境变量（模板见 `uniCloud-alipay/cloudfunctions/login/wx.local.example.js`）：
+`WX_MP_APPID / WX_MP_SECRET`、`WX_APP_APPID / WX_APP_SECRET`、`WX_H5_APPID / WX_H5_SECRET`、`ALLOW_ACCOUNTS`。
+线上建议只用 uniCloud 控制台配置环境变量，本地的 `wx.local.js` 仅用于调试。
+
+> 注意：`VITE_` 开头的变量会被内联进前端产物（H5 的 js、小程序包、App 资源），
+> 只能放「不想写进仓库的公开值」，**不能放 AppSecret 之类的密钥**。
+
 ---
 
 ## 数据与隐私

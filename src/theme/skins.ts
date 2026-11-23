@@ -1,11 +1,3 @@
-/*
- * @Author: violet21 contact@example.com
- * @Date: 2026-11-17 20:34:14
- * @LastEditors: violet21 contact@example.com
- * @LastEditTime: 2026-11-19 00:30:23
- * @FilePath: /nian/code/src/theme/skins.ts
- * @Description: 
- */
 import type { ThemeTokens, SkinId } from './types'
 
 /**
