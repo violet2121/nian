@@ -21,7 +21,8 @@ const CONTACT_EMAIL = 'contact@example.com'
       <view class="head-hold" />
     </view>
 
-    <scroll-view scroll-y class="n-body doc-body">
+    <!-- 与其它子页一致用普通 view：H5 走文档滚动，App/小程序靠 .n-body 自身滚动 -->
+    <view class="n-body doc-body">
       <template v-if="props.kind === 'privacy'">
         <text class="doc-lead">
           「一念之间」是一款个人修行 / 习惯记录工具。我们重视你的个人信息，本政策说明我们收集什么、如何使用与保护。
@@ -80,7 +81,7 @@ const CONTACT_EMAIL = 'contact@example.com'
 
       <text class="doc-date">更新日期：2026 年 11 月 22 日</text>
       <view class="doc-safe" />
-    </scroll-view>
+    </view>
 
     <view v-if="!props.agreed" class="doc-bar">
       <view class="pg-btn primary" @tap="emit('agree')">同意并继续</view>
@@ -100,6 +101,19 @@ const CONTACT_EMAIL = 'contact@example.com'
   box-sizing: border-box;
   padding-bottom: 0;
 }
+
+/* #ifdef H5 */
+/* H5 走文档滚动：正文不定高、不裁切；同意按钮吸在视口底部 */
+.doc-body {
+  height: auto;
+  flex: 0 0 auto;
+}
+.doc-bar {
+  position: sticky;
+  bottom: 0;
+  background: var(--n-bg);
+}
+/* #endif */
 
 .doc-lead,
 .doc-h,

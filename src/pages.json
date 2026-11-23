@@ -3,105 +3,144 @@
     {
       "path": "pages/index/index",
       "style": {
+        // #ifndef H5
+        // H5 端的 disableScroll 会给 document 挂 touchmove preventDefault，导致页面内滚动区手指完全滑不动
+        "disableScroll": true,
+        // #endif
         "navigationStyle": "custom",
-        "navigationBarTextStyle": "black",
-        "disableScroll": true
+        "navigationBarTextStyle": "black"
       }
     },
     {
       "path": "pages/goals/goals",
       "style": {
+        // #ifndef H5
+        // H5 端的 disableScroll 会给 document 挂 touchmove preventDefault，导致页面内滚动区手指完全滑不动
+        "disableScroll": true,
+        // #endif
         "navigationStyle": "custom",
-        "navigationBarTextStyle": "black",
-        "disableScroll": true
+        "navigationBarTextStyle": "black"
       }
     },
     {
       "path": "pages/history/history",
       "style": {
+        // #ifndef H5
+        // H5 端的 disableScroll 会给 document 挂 touchmove preventDefault，导致页面内滚动区手指完全滑不动
+        "disableScroll": true,
+        // #endif
         "navigationStyle": "custom",
-        "navigationBarTextStyle": "black",
-        "disableScroll": true
+        "navigationBarTextStyle": "black"
       }
     },
     {
       "path": "pages/report/report",
       "style": {
+        // #ifndef H5
+        // H5 端的 disableScroll 会给 document 挂 touchmove preventDefault，导致页面内滚动区手指完全滑不动
+        "disableScroll": true,
+        // #endif
         "navigationStyle": "custom",
-        "navigationBarTextStyle": "black",
-        "disableScroll": true
+        "navigationBarTextStyle": "black"
       }
     },
     {
       "path": "pages/weekly/weekly",
       "style": {
+        // #ifndef H5
+        // H5 端的 disableScroll 会给 document 挂 touchmove preventDefault，导致页面内滚动区手指完全滑不动
+        "disableScroll": true,
+        // #endif
         "navigationStyle": "custom",
-        "navigationBarTextStyle": "black",
-        "disableScroll": true
+        "navigationBarTextStyle": "black"
       }
     },
     {
       "path": "pages/quotes/quotes",
       "style": {
+        // #ifndef H5
+        // H5 端的 disableScroll 会给 document 挂 touchmove preventDefault，导致页面内滚动区手指完全滑不动
+        "disableScroll": true,
+        // #endif
         "navigationStyle": "custom",
-        "navigationBarTextStyle": "black",
-        "disableScroll": true
+        "navigationBarTextStyle": "black"
       }
     },
     {
       "path": "pages/advanced/advanced",
       "style": {
+        // #ifndef H5
+        // H5 端的 disableScroll 会给 document 挂 touchmove preventDefault，导致页面内滚动区手指完全滑不动
+        "disableScroll": true,
+        // #endif
         "navigationStyle": "custom",
-        "navigationBarTextStyle": "black",
-        "disableScroll": true
+        "navigationBarTextStyle": "black"
       }
     },
     {
       "path": "pages/settings/settings",
       "style": {
+        // #ifndef H5
+        // H5 端的 disableScroll 会给 document 挂 touchmove preventDefault，导致页面内滚动区手指完全滑不动
+        "disableScroll": true,
+        // #endif
         "navigationStyle": "custom",
-        "navigationBarTextStyle": "black",
-        "disableScroll": true
+        "navigationBarTextStyle": "black"
       }
     },
     {
       "path": "pages/legal/legal",
       "style": {
+        // #ifndef H5
+        // H5 端的 disableScroll 会给 document 挂 touchmove preventDefault，导致页面内滚动区手指完全滑不动
+        "disableScroll": true,
+        // #endif
         "navigationStyle": "custom",
-        "navigationBarTextStyle": "black",
-        "disableScroll": true
+        "navigationBarTextStyle": "black"
       }
     },
     {
       "path": "pages/login/login",
       "style": {
+        // #ifndef H5
+        // H5 端的 disableScroll 会给 document 挂 touchmove preventDefault，导致页面内滚动区手指完全滑不动
+        "disableScroll": true,
+        // #endif
         "navigationStyle": "custom",
-        "navigationBarTextStyle": "black",
-        "disableScroll": true
+        "navigationBarTextStyle": "black"
       }
     },
     {
       "path": "pages/profile/profile",
       "style": {
+        // #ifndef H5
+        // H5 端的 disableScroll 会给 document 挂 touchmove preventDefault，导致页面内滚动区手指完全滑不动
+        "disableScroll": true,
+        // #endif
         "navigationStyle": "custom",
-        "navigationBarTextStyle": "black",
-        "disableScroll": true
+        "navigationBarTextStyle": "black"
       }
     },
     {
       "path": "pages/about/about",
       "style": {
+        // #ifndef H5
+        // H5 端的 disableScroll 会给 document 挂 touchmove preventDefault，导致页面内滚动区手指完全滑不动
+        "disableScroll": true,
+        // #endif
         "navigationStyle": "custom",
-        "navigationBarTextStyle": "black",
-        "disableScroll": true
+        "navigationBarTextStyle": "black"
       }
     },
     {
       "path": "pages/feedback/feedback",
       "style": {
+        // #ifndef H5
+        // H5 端的 disableScroll 会给 document 挂 touchmove preventDefault，导致页面内滚动区手指完全滑不动
+        "disableScroll": true,
+        // #endif
         "navigationStyle": "custom",
-        "navigationBarTextStyle": "black",
-        "disableScroll": true
+        "navigationBarTextStyle": "black"
       }
     }
   ],

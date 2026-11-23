@@ -15,6 +15,60 @@
   -webkit-font-smoothing: antialiased;
 }
 
+/* #ifdef H5 */
+/**
+ * H5 滚动模型：文档原生滚动。
+ * 之前是 .n-page 定高 + .n-body 内层 overflow 滚动 —— 小米浏览器 / 夸克 / vivo 自带浏览器
+ * 这类安卓内核对「内层 overflow-y 滚动」支持有缺陷，会出现整页完全滑不动；桌面 Chromium 正常。
+ * 改成整页自然流 + 文档滚动后，不依赖任何高度链和内层滚动容器。
+ */
+/* 用 html.n-h5 前缀抬高优先级（条件编译块在产物里可能排到基础规则之前） */
+html.n-h5 .n-page {
+  position: relative;
+  top: auto;
+  right: auto;
+  bottom: auto;
+  left: auto;
+  height: auto;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow: visible;
+}
+
+/* 内容区不再自己滚动，交给文档 */
+html.n-h5 .n-body {
+  flex: 0 0 auto;
+  overflow: visible;
+  /* 该属性只对 iOS 有意义，安卓内核上反而可能造成滚动层异常，一并关掉 */
+  -webkit-overflow-scrolling: auto;
+}
+
+/* 头部吸顶：整页滚动时仍能点到返回 */
+html.n-h5 .n-header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: var(--n-bg);
+}
+
+/* 桌面模拟手机（375px 容器）仍用容器内滚动，恢复定高 + 内层滚动 */
+html.n-desktop-frame .n-page {
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+html.n-desktop-frame .n-body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+}
+
+html.n-desktop-frame .n-header {
+  position: static;
+  background: none;
+}
+/* #endif */
+
 .n-header {
   flex: 0 0 auto;
   display: flex;
@@ -46,9 +100,8 @@
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
-  /* 小米 / 夸克等手机浏览器对 fixed 容器内的滚动很挑剔：显式声明触摸滚动 */
+  overflow-x: hidden;
   -webkit-overflow-scrolling: touch;
-  touch-action: pan-y;
   overscroll-behavior: contain;
   padding: 0 18px 24px;
 }

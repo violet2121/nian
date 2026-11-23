@@ -50,9 +50,14 @@ onHide(() => {
 <style>
 /* 全局基础样式：跨端均以 page 为根 */
 page {
-  height: 100%;
   background-color: #fbf5ea;
 }
+
+/* #ifndef H5 */
+page {
+  height: 100%;
+}
+/* #endif */
 
 view,
 text {
@@ -66,18 +71,46 @@ body {
 }
 
 /* #ifdef H5 */
-/* 手机浏览器让页面自身保持静止，滚动交给 .n-body，避免内外双滚动互相卡住 */
-html,
-body,
-uni-app {
-  height: 100%;
-  overflow: hidden;
-  overscroll-behavior: none;
+/**
+ * 手机端交给「文档原生滚动」：
+ * 不依赖任何内层 overflow 容器，也不需要 html→.n-page 的高度链。
+ * 小米 / 夸克 / vivo 自带浏览器等安卓内核里，内层 overflow-y 滚动经常整体失效
+ * （桌面 Chromium 无此问题，所以电脑上一直正常），原生滚动则是所有浏览器都可靠的路径。
+ */
+html.n-h5 {
+  height: auto;
+  min-height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  /* 避免下拉刷新打断页内滚动 */
+  overscroll-behavior-y: none;
 }
 
-/* 桌面端模拟手机：375px 居中视口，外部填充当前主题色 */
+/**
+ * body 必须保持 overflow: visible。
+ * 一旦 body 成为滚动容器，页面里 position: sticky 的元素（吸顶头）会相对 body 而不是文档，
+ * 而 body 本身不滚动 → 吸顶立刻失效。
+ */
+html.n-h5 body {
+  height: auto;
+  min-height: 100%;
+  overflow: visible;
+}
+
+html.n-h5 uni-app,
+html.n-h5 uni-page,
+html.n-h5 uni-page-wrapper,
+html.n-h5 uni-page-body {
+  height: auto;
+  min-height: 100%;
+  overflow: visible;
+}
+
+/* 桌面端模拟手机：375px 居中视口，外部填充当前主题色；桌面仍用容器内滚动 */
 html.n-desktop-frame,
 html.n-desktop-frame body {
+  height: 100%;
+  overflow: hidden;
   background-color: var(--n-bg, #fbf5ea);
 }
 
@@ -93,6 +126,16 @@ html.n-desktop-frame uni-app {
   transform: translateZ(0);
   background: var(--n-bg, #fbf5ea);
   box-shadow: 0 0 0 1px var(--n-border, rgba(0, 0, 0, 0.08)), 0 24px 80px -30px rgba(58, 46, 32, 0.35);
+}
+
+/* 桌面容器内仍是「容器内滚动」：恢复高度链与内层滚动 */
+html.n-desktop-frame uni-app,
+html.n-desktop-frame uni-page,
+html.n-desktop-frame uni-page-wrapper,
+html.n-desktop-frame uni-page-body {
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
 }
 /* #endif */
 </style>

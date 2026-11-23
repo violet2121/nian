@@ -91,7 +91,7 @@ async function onSave() {
       <!-- 分段：目标 / 心魔 -->
       <view class="thr-tabs">
         <view class="thr-tab" :class="{ on: tab === 'goal' }" @tap="tab = 'goal'">目标</view>
-        <view class="thr-tab" :class="{ on: tab === 'demon' }" @tap="tab = 'demon'">心魔</view>
+        <view class="thr-tab" :class="{ on: tab === 'demon', 'is-demon': true }" @tap="tab = 'demon'">心魔</view>
       </view>
 
       <template v-if="tab === 'goal'">
@@ -108,9 +108,9 @@ async function onSave() {
 
       <template v-else>
         <view class="n-group">
-          <view v-for="(row, i) in draftDemons" :key="row.name" class="n-row thr-row">
+          <view v-for="(row, i) in draftDemons" :key="row.name" class="n-row thr-row is-demon">
             <text class="thr-name">{{ row.name }}</text>
-            <view class="thr-input">
+            <view class="thr-input is-demon">
               <input v-model="draftDemons[i].threshold" type="number" class="thr-field" />
             </view>
           </view>
@@ -214,6 +214,12 @@ async function onSave() {
   font-weight: 600;
   box-shadow: 0 8px 16px -12px var(--n-shadow);
 }
+/* 心魔侧沿用系统绿（与首页「−1」同色系） */
+.thr-tab.on.is-demon {
+  background: linear-gradient(155deg, var(--n-secondary), var(--n-secondaryDeep));
+  color: #f6fbf8;
+  box-shadow: 0 8px 16px -12px rgba(78, 109, 93, 0.7);
+}
 
 .thr-row {
   padding: 11px 16px;
@@ -247,6 +253,12 @@ async function onSave() {
 }
 .thr-field .uni-input-input {
   color: var(--n-accentDeep);
+}
+/* 心魔阈值数字：系统绿 */
+.thr-input.is-demon .thr-field,
+.thr-input.is-demon .thr-field .uni-input-input {
+  color: var(--n-secondaryDeep);
+  caret-color: var(--n-secondaryDeep);
 }
 
 .hint {
