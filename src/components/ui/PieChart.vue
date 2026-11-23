@@ -2,8 +2,8 @@
 /**
  * 修为 / 心魔环形饼图。点击扇区切换下方 24 小时分布。
  */
-import { getCurrentInstance, nextTick, onMounted, watch } from 'vue'
-import { tapPoint } from '@/utils/canvas'
+import { getCurrentInstance, nextTick, onMounted, onUnmounted, watch } from 'vue'
+import { getChartCtx, releaseChartCtx, tapPoint } from '@/utils/canvas'
 
 const props = defineProps<{
   goal: number
@@ -37,7 +37,12 @@ function drawSlice(ctx: any, start: number, end: number, color: string, pop: num
 }
 
 function draw() {
-  const ctx: any = (uni as any).createCanvasContext(canvasId, instance?.proxy)
+  getChartCtx(canvasId, instance?.proxy, SIZE, SIZE).then((ctx) => {
+    if (ctx) paint(ctx)
+  })
+}
+
+function paint(ctx: any) {
   const total = props.goal + props.demon
   ctx.clearRect(0, 0, SIZE, SIZE)
 
@@ -116,6 +121,8 @@ onMounted(() => {
     .exec()
 })
 
+onUnmounted(() => releaseChartCtx(canvasId))
+
 watch(
   () => [props.goal, props.demon, props.selected],
   () => nextTick(draw)
@@ -123,6 +130,17 @@ watch(
 </script>
 
 <template>
+  <!-- 小程序必须用 type="2d"（同层渲染），旧版 canvas 是原生组件，不跟页面滚动 -->
+  <!-- #ifdef MP-WEIXIN -->
+  <canvas
+    :id="canvasId"
+    type="2d"
+    class="pie"
+    :style="{ width: SIZE + 'px', height: SIZE + 'px' }"
+    @touchend="onTap"
+  />
+  <!-- #endif -->
+  <!-- #ifndef MP-WEIXIN -->
   <canvas
     :id="canvasId"
     :canvas-id="canvasId"
@@ -130,6 +148,7 @@ watch(
     :style="{ width: SIZE + 'px', height: SIZE + 'px' }"
     @touchend="onTap"
   />
+  <!-- #endif -->
 </template>
 
 <style scoped>

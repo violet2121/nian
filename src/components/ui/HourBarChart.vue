@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /** 24 小时分布单色柱状图（修为 / 心魔共用，颜色由父级传入）。 */
-import { getCurrentInstance, nextTick, onMounted, watch } from 'vue'
+import { getCurrentInstance, nextTick, onMounted, onUnmounted, watch } from 'vue'
+import { getChartCtx, releaseChartCtx } from '@/utils/canvas'
 
 const props = defineProps<{
   values: number[]
@@ -18,7 +19,12 @@ const PAD_T = 18
 const PAD_B = 22
 
 function draw() {
-  const ctx: any = (uni as any).createCanvasContext(canvasId, instance?.proxy)
+  getChartCtx(canvasId, instance?.proxy, W, H).then((ctx) => {
+    if (ctx) paint(ctx)
+  })
+}
+
+function paint(ctx: any) {
   const innerW = W - PAD_L - PAD_R
   const baseline = H - PAD_B
   const plotH = baseline - PAD_T
@@ -91,6 +97,7 @@ function draw() {
 }
 
 onMounted(() => nextTick(draw))
+onUnmounted(() => releaseChartCtx(canvasId))
 watch(
   () => [props.values, props.color],
   () => nextTick(draw),
@@ -99,12 +106,18 @@ watch(
 </script>
 
 <template>
+  <!-- 小程序必须用 type="2d"（同层渲染），旧版 canvas 是原生组件，不跟页面滚动 -->
+  <!-- #ifdef MP-WEIXIN -->
+  <canvas :id="canvasId" type="2d" class="hours" :style="{ width: W + 'px', height: H + 'px' }" />
+  <!-- #endif -->
+  <!-- #ifndef MP-WEIXIN -->
   <canvas
     :id="canvasId"
     :canvas-id="canvasId"
     class="hours"
     :style="{ width: W + 'px', height: H + 'px' }"
   />
+  <!-- #endif -->
 </template>
 
 <style scoped>

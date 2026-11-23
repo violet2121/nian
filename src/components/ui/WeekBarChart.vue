@@ -3,9 +3,9 @@
  * 七日对比柱状图：修为（金色）/ 心魔（青色）分组柱。
  * 点击某一天可选中查看明细；断签画云，未启/未来画迷雾。
  */
-import { getCurrentInstance, nextTick, onMounted, watch } from 'vue'
+import { getCurrentInstance, nextTick, onMounted, onUnmounted, watch } from 'vue'
 import type { WeekDay } from '@/logic/weekly'
-import { tapPoint } from '@/utils/canvas'
+import { getChartCtx, releaseChartCtx, tapPoint } from '@/utils/canvas'
 
 const props = defineProps<{
   days: WeekDay[]
@@ -33,7 +33,12 @@ let rect = { left: 0, top: 0 }
 
 function draw() {
   if (!props.days.length) return
-  const ctx: any = (uni as any).createCanvasContext(canvasId, instance?.proxy)
+  getChartCtx(canvasId, instance?.proxy, W, H).then((ctx) => {
+    if (ctx) paint(ctx)
+  })
+}
+
+function paint(ctx: any) {
   const innerW = W - PAD_L - PAD_R
   const baseline = H - PAD_B
   const groupW = innerW / 7
@@ -166,6 +171,8 @@ onMounted(() => {
     .exec()
 })
 
+onUnmounted(() => releaseChartCtx(canvasId))
+
 watch(
   () => [props.days, props.showGoal, props.showDemon, props.selected],
   () => nextTick(draw),
@@ -174,6 +181,17 @@ watch(
 </script>
 
 <template>
+  <!-- 小程序必须用 type="2d"（同层渲染），旧版 canvas 是原生组件，不跟页面滚动 -->
+  <!-- #ifdef MP-WEIXIN -->
+  <canvas
+    :id="canvasId"
+    type="2d"
+    class="chart"
+    :style="{ width: W + 'px', height: H + 'px' }"
+    @touchend="onTap"
+  />
+  <!-- #endif -->
+  <!-- #ifndef MP-WEIXIN -->
   <canvas
     :id="canvasId"
     :canvas-id="canvasId"
@@ -181,6 +199,7 @@ watch(
     :style="{ width: W + 'px', height: H + 'px' }"
     @touchend="onTap"
   />
+  <!-- #endif -->
 </template>
 
 <style scoped>
