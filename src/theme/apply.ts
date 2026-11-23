@@ -28,11 +28,13 @@ const KEYS: (keyof ThemeTokens)[] = [
 ]
 
 /**
- * 将 token 注入为 CSS 变量（H5 / App-webview 生效）。
- * 小程序端 CSS 变量支持不可靠，组件内需用 :style 内联绑定兜底。
+ * 将 token 注入为 CSS 变量（仅 H5 有可操作的 :root）。
+ * App 端逻辑层没有 document，注入只能靠页面根节点的 :style='theme.varStyle'；
+ * 小程序端 CSS 变量支持不可靠，同样用内联绑定兜底。
  */
 export function applyCssVars(tokens: ThemeTokens) {
-  // #ifdef H5 || APP-PLUS
+  // #ifdef H5
+  if (typeof document === 'undefined' || !document.documentElement) return
   const root = document.documentElement
   KEYS.forEach((k) => {
     root.style.setProperty(VAR_PREFIX + k, tokens[k])

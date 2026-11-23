@@ -65,6 +65,14 @@
       }
     },
     {
+      "path": "pages/legal/legal",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTextStyle": "black",
+        "disableScroll": true
+      }
+    },
+    {
       "path": "pages/login/login",
       "style": {
         "navigationStyle": "custom",

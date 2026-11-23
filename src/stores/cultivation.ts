@@ -28,9 +28,9 @@ interface State {
  */
 export const useCultivationStore = defineStore('cultivation', {
   state: (): State => ({
-    total: 8,
+    total: 0,
     magic: 0,
-    streak: 7,
+    streak: 0,
     lastActionAt: '',
     demoTotal: DEMO_STATS.total,
     demoMagic: DEMO_STATS.magic,

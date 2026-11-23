@@ -5,7 +5,7 @@ import { MAX_HOME_COUNT, useSettingsStore } from '@/stores/settings'
 import { LIMITS, templatesOf, type GoalItem, type GoalType } from '@/logic/goals'
 import { confirmModal, toast } from '@/utils/ui'
 import { useBackGuard } from '@/utils/back-guard'
-import { exportTextFile, pickTextFile } from '@/utils/transfer'
+import { exportTextFile, pickTextFile, showTransferError } from '@/utils/transfer'
 import ClearConfirmDialog from '@/components/ClearConfirmDialog.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 
@@ -205,7 +205,7 @@ async function onExport() {
     const mode = await exportTextFile(exportFileName(), goals.exportJson())
     toast(mode === 'clipboard' ? '已复制内容，请粘贴保存为 .json' : `已导出 ${goals.count} 项`)
   } catch (e: any) {
-    toast(e?.message || '导出失败')
+    showTransferError(e, '导出目标失败')
   }
 }
 
@@ -221,7 +221,7 @@ async function onImport() {
       res.skipped ? `导入 ${res.added} 项，跳过 ${res.skipped} 项重复` : `导入 ${res.added} 项`
     )
   } catch (e: any) {
-    toast(e?.message || '导入失败')
+    showTransferError(e, '导入目标失败')
   }
 }
 

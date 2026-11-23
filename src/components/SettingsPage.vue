@@ -4,12 +4,12 @@ import { useSettingsStore } from '@/stores/settings'
 import { useCultivationStore } from '@/stores/cultivation'
 import { useGoalsStore } from '@/stores/goals'
 import { useHistoryStore } from '@/stores/history'
-import { useQuotesStore } from '@/stores/quotes'
+import { HOME_LIMIT_DEFAULT, useQuotesStore } from '@/stores/quotes'
 import { useThemeStore } from '@/stores/theme'
 import { skinMeta } from '@/theme/skins'
 import { confirmModal, toast } from '@/utils/ui'
 import { openPrivacyDoc } from '@/logic/privacy'
-import { exportTextFile, pickTextFile } from '@/utils/transfer'
+import { exportTextFile, pickTextFile, showTransferError } from '@/utils/transfer'
 import {
   applyBackup,
   backupFileName,
@@ -67,7 +67,7 @@ function reloadFromBackup(data: BackupData) {
   cultivation.restore()
   if (!('nian-goals' in data)) goals.clear()
   goals.restore()
-  if (!('nian-history' in data)) history.clear()
+  // 旧备份没有修炼记录时保留本地现有记录；有则 applyBackup 已写入并迁移
   history.restore()
   // 心法：备份里有才覆盖，旧备份不重置用户现有语句
   if ('nian-quotes' in data) quotes.restore(true)
@@ -78,18 +78,13 @@ async function onExportData() {
     const mode = await exportTextFile(backupFileName(), buildBackup())
     toast(mode === 'clipboard' ? '已复制备份内容，粘贴保存为 .json 即可' : '已导出用户数据')
   } catch (e: any) {
-    toast(e?.message || '导出失败')
+    showTransferError(e, '导出用户数据失败')
   }
 }
 
 async function onImportData() {
-  // 灰度限制：导入接口在指定日期前仅对指定账号开放
-  try {
-    await checkFeature(auth.token, auth.account)
-  } catch (e: any) {
-    toast(e?.message || DENY_MESSAGE)
-    return
-  }
+  // 本地文件导入不需要联网，也不能被云函数灰度开关挡住：
+  // 手机浏览器访问云函数常报 request:fail，导入本身完全可以离线完成。
   const ok = await confirmModal({
     title: '导入用户数据',
     content: '导入后会覆盖当前全部数据（目标、修为、设置与修炼轨迹），确定继续吗？',
@@ -106,7 +101,7 @@ async function onImportData() {
     reloadFromBackup(data)
     toast('已导入用户数据')
   } catch (e: any) {
-    toast(e?.message || '导入失败')
+    showTransferError(e, '导入用户数据失败')
   }
 }
 
@@ -297,6 +292,9 @@ function doClear() {
   cultivation.clear()
   goals.clear()
   history.clear()
+  // 心法同样是用户数据：清掉自定义语句并恢复内置默认，轮播条数也回到初始值
+  quotes.resetToDefaults()
+  quotes.setHomeLimit(HOME_LIMIT_DEFAULT)
   settings.reset()
   toast('已清除全部数据')
 }
@@ -393,7 +391,7 @@ function doClear() {
         <view class="n-row" @tap="askClear">
           <view class="n-row-main">
             <text class="n-row-title is-danger">清除全部数据</text>
-            <text class="n-row-sub">目标、心魔、修为与魔气值将全部重置</text>
+            <text class="n-row-sub">目标、心魔、修为、修炼记录与自定义心法将全部重置</text>
           </view>
           <text class="n-arrow">›</text>
         </view>
@@ -408,7 +406,7 @@ function doClear() {
     <ClearConfirmDialog
       v-model:visible="clearOpen"
       title="清除全部数据"
-      desc="此操作会删除全部目标、心魔与修炼记录，并把修为、魔气值重置为 0，且不可恢复。"
+      desc="此操作会删除全部目标、心魔、修炼记录与自定义心法（心法恢复默认），并把修为、魔气值重置为 0，且不可恢复。"
       @confirm="doClear"
     />
 

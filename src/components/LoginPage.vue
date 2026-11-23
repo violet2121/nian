@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onUnmounted, ref } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import { buildQrLoginUrl, randomState } from '@/logic/auth'
 import { hasConsent, requestConsent } from '@/logic/privacy'
 import { toast } from '@/utils/ui'
+import { armAvatarGuard, clearAvatarGuard } from '@/utils/avatar-guard'
 import AppIcon from '@/components/ui/AppIcon.vue'
 
 /** 加载失败的头像地址，失败时回退到默认图标 */
@@ -122,9 +123,16 @@ async function submitAccount() {
   }
 }
 
+function onAvatarTap() {
+  armAvatarGuard(() => toast('头像未打开：请在小程序后台声明「收集你的昵称、头像」隐私权限'))
+}
+
 function onChooseAvatar(e: any) {
+  clearAvatarGuard()
   pendingAvatar.value = e.detail.avatarUrl || ''
 }
+
+onUnmounted(clearAvatarGuard)
 
 function onNickInput(e: any) {
   pendingNick.value = e.detail.value || ''
@@ -158,7 +166,7 @@ async function confirmProfile() {
         <view v-if="!auth.nickname" class="profile-setup n-card">
           <text class="setup-title">完善资料</text>
           <text class="setup-desc">选个头像和昵称，让修行更有身份感</text>
-          <button class="avatar-pick" open-type="chooseAvatar" @chooseavatar="onChooseAvatar">
+          <button class="avatar-pick" open-type="chooseAvatar" @tap="onAvatarTap" @chooseavatar="onChooseAvatar">
             <image v-if="pendingAvatar" class="avatar-pick-img" :src="pendingAvatar" mode="aspectFill" />
             <AppIcon v-else name="user-avatar" :size="30" tone="textOnAccent" />
           </button>

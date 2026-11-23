@@ -1,20 +1,17 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { onBackPress, onLoad, onShow } from '@dcloudio/uni-app'
+import { onBackPress, onShow } from '@dcloudio/uni-app'
 import HomePane from '@/components/HomePane.vue'
 import BoxPane from '@/components/BoxPane.vue'
 import MinePane from '@/components/MinePane.vue'
 import TabBar from '@/components/TabBar.vue'
 import HistoryReminderDialog from '@/components/HistoryReminderDialog.vue'
 import PrivacyGate from '@/components/PrivacyGate.vue'
-import { useCultivationStore } from '@/stores/cultivation'
-import { useGoalsStore } from '@/stores/goals'
 import { useHistoryStore } from '@/stores/history'
-import { useSettingsStore } from '@/stores/settings'
 import { useThemeStore } from '@/stores/theme'
-import { useAuthStore } from '@/stores/auth'
 import { markExported, takeDailyRemind } from '@/logic/history-remind'
-import { exportTextFile } from '@/utils/transfer'
+import { exportTextFile, showTransferError } from '@/utils/transfer'
+import { historyBackupFileName } from '@/utils/backup'
 import { runBackHandlers } from '@/utils/back-guard'
 import { toast } from '@/utils/ui'
 
@@ -22,21 +19,8 @@ type TabKey = 'home' | 'box' | 'mine'
 
 const tab = ref<TabKey>('home')
 
-const cultivation = useCultivationStore()
-const goals = useGoalsStore()
 const history = useHistoryStore()
-const settings = useSettingsStore()
 const theme = useThemeStore()
-const auth = useAuthStore()
-
-onLoad(() => {
-  // 首屏直接进入，无登录门
-  settings.restore()
-  goals.restore()
-  history.restore()
-  cultivation.restore()
-  auth.init()
-})
 
 /* ---------------- 记录过多提醒备份 ---------------- */
 const remindOpen = ref(false)
@@ -46,19 +30,9 @@ onShow(() => {
   if (takeDailyRemind(history.count)) remindOpen.value = true
 })
 
-/** 文件名取最早 / 最晚两条记录的时间 */
-function historyFileName(): string {
-  const items = history.records
-  if (!items.length) return 'nian-历史.json'
-  const compact = (s: string) => s.replace(/[-: ]/g, '')
-  const newest = items[0].at
-  const oldest = items[items.length - 1].at
-  return `nian-历史-${compact(oldest)}-${compact(newest)}.json`
-}
-
 async function onRemindExport() {
   try {
-    const mode = await exportTextFile(historyFileName(), history.exportJson())
+    const mode = await exportTextFile(historyBackupFileName(history.records), history.exportJson())
     if (mode === 'file') {
       // 只有真正生成文件才记为已导出，复制到剪贴板不算备份
       markExported(history.count)
@@ -67,7 +41,7 @@ async function onRemindExport() {
       toast('已复制记录内容，请粘贴保存为 .json 文件')
     }
   } catch (e: any) {
-    toast(e?.message || '导出失败')
+    showTransferError(e, '导出修炼记录失败')
   }
 }
 

@@ -4,6 +4,7 @@ import AppIcon from '@/components/ui/AppIcon.vue'
 import { useAuthStore } from '@/stores/auth'
 import { toast } from '@/utils/ui'
 import { hasConsent, requestConsent, requestMpPrivacyAuthorize } from '@/logic/privacy'
+import { armAvatarGuard, clearAvatarGuard } from '@/utils/avatar-guard'
 
 const emit = defineEmits<{ (e: 'back'): void }>()
 
@@ -21,7 +22,12 @@ const avatarSrc = computed(() => {
 
 const identity = computed(() => auth.account)
 
+function onAvatarTap() {
+  armAvatarGuard(() => toast('头像未打开：请在小程序后台声明「收集你的昵称、头像」隐私权限'))
+}
+
 function onChooseAvatar(e: any) {
+  clearAvatarGuard()
   const url = e && e.detail && e.detail.avatarUrl
   if (url) picked.value = url
 }
@@ -65,6 +71,7 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
+  clearAvatarGuard()
   uni.$off('nian:privacy-agreed', onPrivacyAgreed)
 })
 
@@ -105,7 +112,7 @@ function onLogout() {
     <view class="n-body">
       <view class="form n-card">
         <!-- #ifdef MP-WEIXIN -->
-        <button v-if="agreed" class="avatar-pick" open-type="chooseAvatar" @chooseavatar="onChooseAvatar">
+        <button v-if="agreed" class="avatar-pick" open-type="chooseAvatar" @tap="onAvatarTap" @chooseavatar="onChooseAvatar">
           <image v-if="avatarSrc" class="avatar-img" :src="avatarSrc" mode="aspectFill" @error="badAvatar = avatarSrc" />
           <AppIcon v-else name="user-avatar" :size="34" tone="textOnAccent" />
         </button>

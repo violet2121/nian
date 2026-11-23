@@ -34,9 +34,14 @@ export function requestConsent(reason = '需同意隐私政策后才能使用该
   uni.$emit('nian:privacy-ask')
 }
 
-/** 打开协议正文 */
+/** 打开协议正文：独立页面，返回键可直接退出，不依赖首页浮层 */
 export function openPrivacyDoc(kind: 'privacy' | 'agreement' = 'privacy') {
-  uni.$emit('nian:privacy-doc', kind)
+  uni.navigateTo({
+    url: `/pages/legal/legal?kind=${kind}`,
+    fail: (err: any) => {
+      uni.showToast({ title: err?.errMsg || '打开失败', icon: 'none' })
+    }
+  })
 }
 
 /** 微信原生隐私授权兜底：未配置指引或低版本时直接放行 */

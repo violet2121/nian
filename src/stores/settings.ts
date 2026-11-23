@@ -8,6 +8,8 @@ interface State {
   demons: RealmStage[]
   /** 演示模式：仅改变展示数据，不影响用户真实数据 */
   demo: boolean
+  /** 演示场景 id：修行录 / 月报 / 修炼轨迹共用同一份演示数据 */
+  demoScenario: string
   /** 首页圆圈的心魔按钮数量（默认 1） */
   habitCount: number
   /** 首页圆圈的目标按钮数量（默认 3） */
@@ -49,6 +51,7 @@ export const useSettingsStore = defineStore('settings', {
     realms: copy(DEFAULT_REALMS),
     demons: copy(DEFAULT_DEMONS),
     demo: false,
+    demoScenario: 'night',
     habitCount: DEFAULT_HABIT_COUNT,
     goalCount: DEFAULT_GOAL_COUNT,
     guideDismissed: false
@@ -61,6 +64,10 @@ export const useSettingsStore = defineStore('settings', {
     },
     setDemo(on: boolean) {
       this.demo = on
+      this.persist()
+    },
+    setDemoScenario(id: string) {
+      this.demoScenario = id
       this.persist()
     },
     setHabitCount(n: number) {
@@ -81,6 +88,7 @@ export const useSettingsStore = defineStore('settings', {
       this.realms = copy(DEFAULT_REALMS)
       this.demons = copy(DEFAULT_DEMONS)
       this.demo = false
+      this.demoScenario = 'night'
       this.habitCount = DEFAULT_HABIT_COUNT
       this.goalCount = DEFAULT_GOAL_COUNT
       this.guideDismissed = false
@@ -96,6 +104,7 @@ export const useSettingsStore = defineStore('settings', {
           this.demons = migrateDemons(data.demons)
         }
         this.demo = !!(data && data.demo)
+        this.demoScenario = typeof data?.demoScenario === 'string' ? data.demoScenario : 'night'
         // 旧版本只有一个 homeCount，迁移为目标数量；心魔数量用新默认值
         const legacy = data && data.homeCount
         this.goalCount = clampHomeCount(
@@ -114,6 +123,7 @@ export const useSettingsStore = defineStore('settings', {
           realms: this.realms,
           demons: this.demons,
           demo: this.demo,
+          demoScenario: this.demoScenario,
           habitCount: this.habitCount,
           goalCount: this.goalCount,
           guideDismissed: this.guideDismissed

@@ -19,7 +19,9 @@
         "modules" : {},
         "distribute" : {
             "android" : {
-                "permissions" : []
+                "permissions" : [
+                    "android.permission.WRITE_EXTERNAL_STORAGE"
+                ]
             },
             "ios" : {
                 "dSYMs" : false

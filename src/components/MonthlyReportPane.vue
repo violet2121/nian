@@ -2,13 +2,16 @@
 import { computed, ref } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import { useHistoryStore } from '@/stores/history'
+import { useSettingsStore } from '@/stores/settings'
+import { buildDemoRecords } from '@/logic/weekly'
 import { buildMonthlyCsv, buildMonthlyReport } from '@/logic/report'
-import { exportTextFile } from '@/utils/transfer'
+import { exportTextFile, showTransferError } from '@/utils/transfer'
 import { toast } from '@/utils/ui'
 
 const emit = defineEmits<{ (e: 'back'): void }>()
 
 const history = useHistoryStore()
+const settings = useSettingsStore()
 
 function currentMonth(): string {
   const d = new Date()
@@ -22,7 +25,13 @@ const monthLabel = computed(() => {
   return `${y}年${Number(m)}月`
 })
 
-const report = computed(() => buildMonthlyReport(history.records, month.value))
+/** 演示模式下用演示记录，真实模式仍读修炼轨迹；场景与修行录一致 */
+const report = computed(() =>
+  buildMonthlyReport(
+    settings.demo ? buildDemoRecords(settings.demoScenario) : history.records,
+    month.value
+  )
+)
 
 /** 小红花最多展示 12 朵，数量另外用文字说明 */
 const flowerCount = computed(() => Math.min(report.value.flowers, 12))
@@ -58,7 +67,7 @@ async function onDownload() {
     )
     toast(mode === 'clipboard' ? '已复制月报内容，粘贴保存为 .csv 即可' : '月报已导出')
   } catch (e: any) {
-    toast(e?.message || '导出失败')
+    showTransferError(e, '导出月报失败')
   } finally {
     exporting.value = false
   }
@@ -118,7 +127,7 @@ async function onDownload() {
         <view class="card n-card flower-card">
           <view class="card-head">
             <text class="card-title">小红花</text>
-            <text class="card-tag">连续目标</text>
+            <text v-if="report.goalStreak >= 2" class="card-tag">连续目标</text>
           </view>
           <view class="flowers">
             <text v-for="i in flowerCount" :key="i" class="flower">✿</text>
@@ -128,8 +137,8 @@ async function onDownload() {
 
         <view class="card n-card" :class="{ 'demon-calm': !report.kaomoji }">
           <view class="card-head">
-            <text class="card-title">心魔出没</text>
-            <text class="card-tag">连续心魔</text>
+            <text class="card-title">{{ report.demonCount ? '心魔出没' : '道心稳固' }}</text>
+            <text v-if="report.demonStreak >= 2" class="card-tag">连续心魔</text>
           </view>
           <text class="kaomoji">{{ report.kaomoji || 'ᕕ( ᐛ )ᕗ' }}</text>
           <text class="card-desc">{{ demonText }}</text>

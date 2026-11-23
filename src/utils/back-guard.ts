@@ -62,3 +62,22 @@ export function usePageBack() {
   onBackPress(() => runBackHandlers())
   // #endif
 }
+
+/**
+ * 页面返回按钮统一入口。
+ * H5 刷新后没有上一页，navigateBack 会静默失败；先判栈深度，没历史就直接回首页。
+ */
+export function goBackOrHome(): void {
+  try {
+    if (getCurrentPages().length > 1) {
+      uni.navigateBack({
+        delta: 1,
+        fail: () => uni.reLaunch({ url: '/pages/index/index' })
+      })
+      return
+    }
+  } catch (e) {
+    /* 取不到页面栈时按无历史处理 */
+  }
+  uni.reLaunch({ url: '/pages/index/index' })
+}

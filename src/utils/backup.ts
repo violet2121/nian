@@ -1,7 +1,10 @@
 /**
  * 全量用户数据备份：直接读写各 store 的本地缓存。
  * 导入后由各 store 的 restore 再走一遍清洗，兼容旧版本数据结构。
+ * 修炼轨迹现为分片存储，备份时合并成旧版单 key 数组，导入时再迁移回分片。
  */
+import { HISTORY_META_KEY, LEGACY_HISTORY_KEY, historyChunkKey, useHistoryStore } from '@/stores/history'
+
 const BACKUP_KEYS = [
   'nian-goals',
   'nian-settings',
@@ -30,10 +33,44 @@ export function backupFileName(): string {
   return `nian-用户数据-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.json`
 }
 
+/** 修炼记录单独导出的文件名：nian-修炼记录-20261101-20261123.json */
+export function historyBackupFileName(records: { at: string }[]): string {
+  if (!records.length) return 'nian-修炼记录.json'
+  const compact = (s: string) => s.replace(/[-: ]/g, '')
+  const sorted = [...records].sort((a, b) => a.at.localeCompare(b.at))
+  return `nian-修炼记录-${compact(sorted[0].at)}-${compact(sorted[sorted.length - 1].at)}.json`
+}
+
+/** 把分片存储合并成备份用的单数组 */
+function readChunkedHistory(): unknown[] {
+  const total = Number(uni.getStorageSync(HISTORY_META_KEY)) || 0
+  const all: unknown[] = []
+  for (let i = 0; i < total; i++) {
+    const part = uni.getStorageSync(historyChunkKey(i))
+    if (Array.isArray(part)) all.push(...part)
+  }
+  return all
+}
+
 export function buildBackup(): string {
   const data: BackupData = {}
   for (const key of BACKUP_KEYS) {
     try {
+      if (key === LEGACY_HISTORY_KEY) {
+        // 记录是 300ms 防抖落盘，优先取内存真值，避免漏掉刚打的卡；
+        // store 还没恢复（内存为空）时再回退到分片存储。
+        let inMemory: unknown[] = []
+        try {
+          inMemory = useHistoryStore().records.slice()
+        } catch (e) {
+          /* 无 active pinia 时忽略 */
+        }
+        const chunked = inMemory.length ? inMemory : readChunkedHistory()
+        const legacy = uni.getStorageSync(key)
+        const value = chunked.length ? chunked : Array.isArray(legacy) ? legacy : ''
+        if (Array.isArray(value)) data[key] = value
+        continue
+      }
       const value = uni.getStorageSync(key)
       if (value !== '' && value !== null && value !== undefined) data[key] = value
     } catch (e) {
@@ -77,8 +114,22 @@ export function parseBackup(text: string): { data?: BackupData; error?: string }
   return { data }
 }
 
+/** 备份里的修炼记录走旧版单 key，先清掉现有分片，交给 history.restore 迁移 */
+function clearHistoryStorage() {
+  try {
+    const total = Number(uni.getStorageSync(HISTORY_META_KEY)) || 0
+    for (let i = 0; i < total; i++) uni.removeStorageSync(historyChunkKey(i))
+    uni.removeStorageSync(HISTORY_META_KEY)
+    uni.removeStorageSync(LEGACY_HISTORY_KEY)
+  } catch (e) {
+    /* ignore */
+  }
+}
+
 /** 写入缓存，调用方随后需触发各 store 的 restore 重新载入 */
 export function applyBackup(data: BackupData) {
+  // 旧备份没有修炼记录时不要动本地记录，避免「导入后记录被清空」
+  if (LEGACY_HISTORY_KEY in data) clearHistoryStorage()
   for (const key of BACKUP_KEYS) {
     if (!(key in data)) continue
     try {

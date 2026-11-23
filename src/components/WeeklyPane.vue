@@ -18,12 +18,14 @@ const goals = useGoalsStore()
 /** 0 = 本周，-1 = 上周… */
 const weekOffset = ref(0)
 
-/** 演示场景切换（仅演示模式可见） */
-const scenarioIndex = ref(0)
-const scenario = computed(() => DEMO_SCENARIOS[scenarioIndex.value] || DEMO_SCENARIOS[0])
+/** 演示场景切换（仅演示模式可见），与月报 / 修炼轨迹共用同一份演示数据 */
+const scenario = computed(
+  () => DEMO_SCENARIOS.find((s) => s.id === settings.demoScenario) || DEMO_SCENARIOS[0]
+)
 
 function nextScenario() {
-  scenarioIndex.value = (scenarioIndex.value + 1) % DEMO_SCENARIOS.length
+  const idx = DEMO_SCENARIOS.findIndex((s) => s.id === settings.demoScenario)
+  settings.setDemoScenario(DEMO_SCENARIOS[(idx + 1) % DEMO_SCENARIOS.length].id)
   weekOffset.value = 0
   selectedDay.value = -1
 }

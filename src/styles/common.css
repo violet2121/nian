@@ -46,6 +46,10 @@
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
+  /* 小米 / 夸克等手机浏览器对 fixed 容器内的滚动很挑剔：显式声明触摸滚动 */
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
   padding: 0 18px 24px;
 }
 

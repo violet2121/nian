@@ -52,6 +52,30 @@ function copyEmail() {
   })
 }
 
+// #ifdef APP-PLUS
+/** App 端长按二维码保存到系统相册（小程序的 show-menu-by-longpress 在 App 无效） */
+function saveQrCode() {
+  uni.getImageInfo({
+    src: '/static/pic/wx-code.png',
+    success: (info) => {
+      uni.saveImageToPhotosAlbum({
+        filePath: info.path,
+        success: () => toast('二维码已保存到相册'),
+        fail: (err: any) => {
+          const msg = String(err?.errMsg || '')
+          if (/auth|denied|permission/i.test(msg)) {
+            toast('请在系统设置中允许访问相册')
+            return
+          }
+          toast('保存失败，请重试')
+        }
+      })
+    },
+    fail: () => toast('保存失败，请重试')
+  })
+}
+// #endif
+
 const goalSummary = computed(() =>
   goals.count ? `已添加 ${goals.count} 项` : '把想改的、想做的写下来'
 )
@@ -176,12 +200,27 @@ function onProfile() {
           <text class="contact-close" @tap="contactOpen = false">关闭</text>
         </view>
         <view class="qr-wrap">
+          <!-- #ifdef APP-PLUS -->
+          <image class="qr-img" src="/static/pic/wx-code.png" mode="widthFix" @tap="qrViewerOpen = true"
+            @longpress="saveQrCode" />
+          <!-- #endif -->
+          <!-- #ifdef MP-WEIXIN -->
           <image class="qr-img" src="/static/pic/wx-code.png" mode="widthFix" show-menu-by-longpress
             @tap="qrViewerOpen = true" />
+          <!-- #endif -->
+          <!-- #ifdef H5 -->
+          <image class="qr-img" src="/static/pic/wx-code.png" mode="widthFix" @tap="qrViewerOpen = true" />
+          <!-- #endif -->
         </view>
         <text class="qr-tip">扫码加入「一念之间」微信群</text>
+        <!-- #ifdef APP-PLUS -->
+        <text class="qr-sub">点击可放大 · 长按可保存到相册</text>
+        <!-- #endif -->
         <!-- #ifdef MP-WEIXIN -->
         <text class="qr-sub">点击可放大 · 长按可识别二维码</text>
+        <!-- #endif -->
+        <!-- #ifdef H5 -->
+        <text class="qr-sub">点击可放大</text>
         <!-- #endif -->
         <view class="mail-line">
           <text class="mail-label">邮箱</text>
@@ -191,11 +230,28 @@ function onProfile() {
       </view>
     </view>
 
-    <!-- 全屏查看二维码：长按保存 / 识别 -->
+    <!-- 全屏查看二维码 -->
     <view v-if="qrViewerOpen" class="qr-viewer" @tap="qrViewerOpen = false">
+      <!-- #ifdef APP-PLUS -->
+      <image class="qr-viewer-img" src="/static/pic/wx-code.png" mode="widthFix" @longpress="saveQrCode"
+        @tap.stop />
+      <!-- #endif -->
+      <!-- #ifdef MP-WEIXIN -->
       <image class="qr-viewer-img" src="/static/pic/wx-code.png" mode="widthFix" show-menu-by-longpress
         @tap.stop />
+      <!-- #endif -->
+      <!-- #ifdef H5 -->
+      <image class="qr-viewer-img" src="/static/pic/wx-code.png" mode="widthFix" @tap.stop />
+      <!-- #endif -->
+      <!-- #ifdef APP-PLUS -->
+      <text class="qr-viewer-hint">长按保存到相册 · 点击空白关闭</text>
+      <!-- #endif -->
+      <!-- #ifdef MP-WEIXIN -->
       <text class="qr-viewer-hint">长按保存 / 识别二维码 · 点击空白关闭</text>
+      <!-- #endif -->
+      <!-- #ifdef H5 -->
+      <text class="qr-viewer-hint">点击空白关闭</text>
+      <!-- #endif -->
     </view>
   </view>
 </template>

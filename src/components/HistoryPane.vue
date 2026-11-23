@@ -1,16 +1,31 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useHistoryStore } from '@/stores/history'
+import { useSettingsStore } from '@/stores/settings'
 import { useGoalsStore } from '@/stores/goals'
+import { buildHistoryExport } from '@/logic/history'
+import { buildDemoRecords } from '@/logic/weekly'
+import { historyBackupFileName } from '@/utils/backup'
 import ClearConfirmDialog from '@/components/ClearConfirmDialog.vue'
-import { exportTextFile, pickTextFile } from '@/utils/transfer'
+import { exportTextFile, pickTextFile, showTransferError } from '@/utils/transfer'
 import { toast } from '@/utils/ui'
 import AppIcon from '@/components/ui/AppIcon.vue'
 
 const emit = defineEmits<{ (e: 'back'): void }>()
 
 const history = useHistoryStore()
+const settings = useSettingsStore()
 const goals = useGoalsStore()
+
+/** 演示模式下展示与修行录同源的演示记录（最新在前），真实数据不动 */
+const records = computed(() =>
+  settings.demo
+    ? buildDemoRecords(settings.demoScenario)
+        .slice()
+        .sort((a, b) => b.at.localeCompare(a.at))
+    : history.records
+)
+const recordCount = computed(() => records.value.length)
 
 type Filter = 'all' | 'goal' | 'habit'
 const filter = ref<Filter>('all')
@@ -20,9 +35,7 @@ const menuOpen = ref(false)
 
 const list = computed(() => {
   const byType =
-    filter.value === 'all'
-      ? history.records
-      : history.records.filter((r) => r.type === filter.value)
+    filter.value === 'all' ? records.value : records.value.filter((r) => r.type === filter.value)
   if (!nameFilter.value) return byType
   return byType.filter((r) => r.name === nameFilter.value)
 })
@@ -33,7 +46,7 @@ const nameOptions = computed(() => {
   const type = filter.value
   const preset =
     type === 'goal' ? goals.goals.map((g) => g.name) : goals.habits.map((h) => h.name)
-  const used = history.records.filter((r) => r.type === type).map((r) => r.name)
+  const used = records.value.filter((r) => r.type === type).map((r) => r.name)
   return Array.from(new Set([...preset, ...used].filter(Boolean)))
 })
 
@@ -80,26 +93,29 @@ function agoText(at: string): string {
 }
 
 /* ---------------- 导入导出 ---------------- */
-function exportFileName() {
-  const d = new Date()
-  const p = (n: number) => String(n).padStart(2, '0')
-  return `nian-历史-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.json`
-}
-
 async function onExport() {
-  if (!history.count) {
+  if (!recordCount.value) {
     toast('还没有可导出的记录')
     return
   }
   try {
-    const mode = await exportTextFile(exportFileName(), history.exportJson())
-    toast(mode === 'clipboard' ? '已复制内容，请粘贴保存为 .json' : `已导出 ${history.count} 条记录`)
+    const text = settings.demo ? buildHistoryExport(records.value) : history.exportJson()
+    const mode = await exportTextFile(historyBackupFileName(records.value), text)
+    toast(
+      mode === 'clipboard'
+        ? '已复制内容，请粘贴保存为 .json'
+        : `已导出 ${recordCount.value} 条${settings.demo ? '演示' : ''}记录`
+    )
   } catch (e: any) {
-    toast(e?.message || '导出失败')
+    showTransferError(e, '导出修炼记录失败')
   }
 }
 
 async function onImport() {
+  if (settings.demo) {
+    toast('演示模式下不能导入，请先退出演示模式')
+    return
+  }
   try {
     const text = await pickTextFile()
     const res = history.importJson(text)
@@ -111,7 +127,7 @@ async function onImport() {
       res.skipped ? `导入 ${res.added} 条，跳过 ${res.skipped} 条重复` : `导入 ${res.added} 条`
     )
   } catch (e: any) {
-    toast(e?.message || '导入失败')
+    showTransferError(e, '导入修炼记录失败')
   }
 }
 
@@ -119,7 +135,11 @@ async function onImport() {
 const clearOpen = ref(false)
 
 function onClear() {
-  if (!history.count) {
+  if (settings.demo) {
+    toast('演示模式下不能清除，请先退出演示模式')
+    return
+  }
+  if (!recordCount.value) {
     toast('还没有修炼记录')
     return
   }
@@ -153,7 +173,7 @@ function doClear() {
         <view class="tool-btn" @tap="onImport">导入</view>
         <view class="tool-btn" @tap="onExport">导出</view>
         <view class="tool-right">
-          <text class="head-count">{{ history.count }} 条</text>
+          <text class="head-count">{{ recordCount }} 条</text>
           <view class="head-clear" @tap="onClear">
             <AppIcon name="trash" :size="18" tone="textDim" />
           </view>
@@ -233,7 +253,7 @@ function doClear() {
     <ClearConfirmDialog
       v-model:visible="clearOpen"
       title="清除修炼记录"
-      :desc="`此操作会删除全部 ${history.count} 条记录，并把目标与心魔的累计次数归零，且不可恢复。`"
+      :desc="`此操作会删除全部 ${recordCount} 条记录，并把目标与心魔的累计次数归零，且不可恢复。`"
       @confirm="doClear"
     />
   </view>
