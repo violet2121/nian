@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import { useAuthStore } from '@/stores/auth'
 import { toast } from '@/utils/ui'
+import { hasConsent, requestConsent, requestMpPrivacyAuthorize } from '@/logic/privacy'
 
 const emit = defineEmits<{ (e: 'back'): void }>()
 
@@ -18,11 +19,7 @@ const avatarSrc = computed(() => {
   return auth.avatarUrl && auth.avatarUrl !== badAvatar.value ? auth.avatarUrl : ''
 })
 
-const identity = computed(() => {
-  if (auth.account) return auth.account
-  if (auth.platform === 'mp-weixin') return ''
-  return ''
-})
+const identity = computed(() => auth.account)
 
 function onChooseAvatar(e: any) {
   const url = e && e.detail && e.detail.avatarUrl
@@ -31,16 +28,45 @@ function onChooseAvatar(e: any) {
 
 /** 非小程序端（H5 / App）从相册或相机选图 */
 function pickImage() {
-  uni.chooseImage({
-    count: 1,
-    sizeType: ['compressed'],
-    sourceType: ['album', 'camera'],
-    success: (res) => {
-      const p = (res.tempFilePaths as string[])[0]
-      if (p) picked.value = p
+  if (!hasConsent()) {
+    askConsent()
+    return
+  }
+  requestMpPrivacyAuthorize().then((ok) => {
+    if (!ok) {
+      askConsent()
+      return
     }
+    uni.chooseImage({
+      count: 1,
+      sizeType: ['compressed'],
+      sourceType: ['album', 'camera'],
+      success: (res) => {
+        const p = (res.tempFilePaths as string[])[0]
+        if (p) picked.value = p
+      }
+    })
   })
 }
+
+/** 头像属于隐私接口，未同意时先引导同意 */
+const agreed = ref(hasConsent())
+
+function askConsent() {
+  requestConsent('需同意隐私政策后才能更换头像')
+}
+
+function onPrivacyAgreed() {
+  agreed.value = true
+}
+
+onMounted(() => {
+  uni.$on('nian:privacy-agreed', onPrivacyAgreed)
+})
+
+onUnmounted(() => {
+  uni.$off('nian:privacy-agreed', onPrivacyAgreed)
+})
 
 async function onSave() {
   const nick = nickname.value.trim()
@@ -79,10 +105,14 @@ function onLogout() {
     <view class="n-body">
       <view class="form n-card">
         <!-- #ifdef MP-WEIXIN -->
-        <button class="avatar-pick" open-type="chooseAvatar" @chooseavatar="onChooseAvatar">
+        <button v-if="agreed" class="avatar-pick" open-type="chooseAvatar" @chooseavatar="onChooseAvatar">
           <image v-if="avatarSrc" class="avatar-img" :src="avatarSrc" mode="aspectFill" @error="badAvatar = avatarSrc" />
           <AppIcon v-else name="user-avatar" :size="34" tone="textOnAccent" />
         </button>
+        <view v-else class="avatar-pick" @tap="askConsent">
+          <image v-if="avatarSrc" class="avatar-img" :src="avatarSrc" mode="aspectFill" @error="badAvatar = avatarSrc" />
+          <AppIcon v-else name="user-avatar" :size="34" tone="textOnAccent" />
+        </view>
         <!-- #endif -->
         <!-- #ifndef MP-WEIXIN -->
         <view class="avatar-pick" @tap="pickImage">

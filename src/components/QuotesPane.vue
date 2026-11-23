@@ -9,6 +9,7 @@ import {
   type Quote
 } from '@/logic/quotes'
 import { confirmModal, toast } from '@/utils/ui'
+import { useBackGuard } from '@/utils/back-guard'
 import AppIcon from '@/components/ui/AppIcon.vue'
 
 const emit = defineEmits<{ (e: 'back'): void }>()
@@ -147,6 +148,14 @@ async function removeSelected() {
 
 /* ---------------- 新增 / 编辑 ---------------- */
 const sheetOpen = ref(false)
+
+/* 返回键优先关闭新增/编辑弹层 */
+useBackGuard(
+  () => sheetOpen.value,
+  () => {
+    sheetOpen.value = false
+  }
+)
 const editingId = ref('')
 const form = reactive({ text: '', color: DEFAULT_COLOR })
 

@@ -4,6 +4,7 @@ import { useGoalsStore } from '@/stores/goals'
 import { MAX_HOME_COUNT, useSettingsStore } from '@/stores/settings'
 import { LIMITS, templatesOf, type GoalItem, type GoalType } from '@/logic/goals'
 import { confirmModal, toast } from '@/utils/ui'
+import { useBackGuard } from '@/utils/back-guard'
 import { exportTextFile, pickTextFile } from '@/utils/transfer'
 import ClearConfirmDialog from '@/components/ClearConfirmDialog.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
@@ -102,7 +103,7 @@ const templateList = computed(() => templatesOf(form.type))
 /** 类型切换后的暖心提示：目标=积累美好，心魔=训练大脑 */
 const typeHint = computed(() =>
   form.type === 'habit'
-    ? '目标很小并不是问题，你在为了成功而训练大脑。'
+    ? '写下你想要改变的行为，每次克制心魔都是在训练大脑走向更好的目标。'
     : '为人生增添美好事物。'
 )
 
@@ -192,7 +193,7 @@ function onDemonTap() {
 function exportFileName() {
   const d = new Date()
   const p = (n: number) => String(n).padStart(2, '0')
-  return `nian-goals-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.json`
+  return `nian-目标-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.json`
 }
 
 async function onExport() {
@@ -201,8 +202,8 @@ async function onExport() {
     return
   }
   try {
-    await exportTextFile(exportFileName(), goals.exportJson())
-    toast(`已导出 ${goals.count} 项`)
+    const mode = await exportTextFile(exportFileName(), goals.exportJson())
+    toast(mode === 'clipboard' ? '已复制内容，请粘贴保存为 .json' : `已导出 ${goals.count} 项`)
   } catch (e: any) {
     toast(e?.message || '导出失败')
   }
@@ -226,6 +227,16 @@ async function onImport() {
 
 /* ---------------- 清除所有目标 ---------------- */
 const clearGoalsOpen = ref(false)
+
+/* 返回键优先关闭抽屉与弹层 */
+useBackGuard(
+  () => sheetOpen.value || settingOpen.value || clearGoalsOpen.value,
+  () => {
+    sheetOpen.value = false
+    settingOpen.value = false
+    clearGoalsOpen.value = false
+  }
+)
 
 async function askClearGoals() {
   if (!goals.count) {

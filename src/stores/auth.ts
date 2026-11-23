@@ -92,7 +92,7 @@ export const useAuthStore = defineStore('auth', {
       this.logging = true
       try {
         const platform = detectPlatform()
-        const code = await this.acquireCode(platform)
+        const code = await this.acquireCode()
         const session = await codeToSession(platform, code)
         this.applySession(session)
         // 登录是唯一从服务器拉取头像的时机
@@ -108,37 +108,40 @@ export const useAuthStore = defineStore('auth', {
     /**
      * 平台差异：小程序 / App 通过 uni.login 获取 code；
      * H5 不在这里拿 code（走扫码回调，见 consumeCallback）。
+     * 平台分支用条件编译，避免运行时判断。
      */
-    acquireCode(platform: LoginPlatform): Promise<string> {
-      if (platform === 'mp-weixin') {
-        return new Promise<string>((resolve, reject) => {
-          uni.login({
-            provider: 'weixin',
-            success: (res) => {
-              if (res.code) resolve(res.code)
-              else reject(new Error('获取登录凭证失败'))
-            },
-            fail: () => reject(new Error('已取消微信登录'))
-          })
+    acquireCode(): Promise<string> {
+      // #ifdef MP-WEIXIN
+      return new Promise<string>((resolve, reject) => {
+        uni.login({
+          provider: 'weixin',
+          success: (res) => {
+            if (res.code) resolve(res.code)
+            else reject(new Error('获取登录凭证失败'))
+          },
+          fail: () => reject(new Error('已取消微信登录'))
         })
-      }
-      if (platform === 'app') {
-        // TODO: App 端需在 manifest 原生 SDK 配置微信开放平台「移动应用」信息，
-        //       否则 uni.login({ provider: 'weixin' }) 会直接失败。
-        return new Promise<string>((resolve, reject) => {
-          uni.login({
-            provider: 'weixin',
-            success: (res: any) => {
-              if (res.code) return resolve(res.code)
-              const ar = res.authResult || {}
-              if (ar.code) return resolve(ar.code)
-              reject(new Error('获取登录凭证失败'))
-            },
-            fail: () => reject(new Error('已取消微信登录'))
-          })
+      })
+      // #endif
+      // #ifdef APP-PLUS
+      // TODO: App 端需在 manifest 原生 SDK 配置微信开放平台「移动应用」信息，
+      //       否则 uni.login({ provider: 'weixin' }) 会直接失败。
+      return new Promise<string>((resolve, reject) => {
+        uni.login({
+          provider: 'weixin',
+          success: (res: any) => {
+            if (res.code) return resolve(res.code)
+            const ar = res.authResult || {}
+            if (ar.code) return resolve(ar.code)
+            reject(new Error('获取登录凭证失败'))
+          },
+          fail: () => reject(new Error('已取消微信登录'))
         })
-      }
+      })
+      // #endif
+      // #ifdef H5
       return Promise.reject(new Error('H5 请使用扫码登录'))
+      // #endif
     },
 
     /** 内置演示账号（admin / admin）：仅本地登录态，不请求云端 */
@@ -156,6 +159,7 @@ export const useAuthStore = defineStore('auth', {
 
     /** H5 扫码重定向回来后，从 URL / 启动参数消费 token */
     consumeCallback() {
+      // #ifdef H5
       const q = parseCallbackQuery()
       if (!q) return
       this.token = q.token || ''
@@ -169,6 +173,7 @@ export const useAuthStore = defineStore('auth', {
         // 扫码回调等同一次登录，从服务器同步一次资料
         this.fetchProfileSafe()
       }
+      // #endif
     },
 
     applySession(session: WechatSession) {

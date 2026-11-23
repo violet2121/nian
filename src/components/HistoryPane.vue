@@ -83,7 +83,7 @@ function agoText(at: string): string {
 function exportFileName() {
   const d = new Date()
   const p = (n: number) => String(n).padStart(2, '0')
-  return `nian-history-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.json`
+  return `nian-历史-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.json`
 }
 
 async function onExport() {
@@ -92,8 +92,8 @@ async function onExport() {
     return
   }
   try {
-    await exportTextFile(exportFileName(), history.exportJson())
-    toast(`已导出 ${history.count} 条记录`)
+    const mode = await exportTextFile(exportFileName(), history.exportJson())
+    toast(mode === 'clipboard' ? '已复制内容，请粘贴保存为 .json' : `已导出 ${history.count} 条记录`)
   } catch (e: any) {
     toast(e?.message || '导出失败')
   }

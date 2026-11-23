@@ -1,22 +1,12 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { onLoad, onShow } from '@dcloudio/uni-app'
+import { onBackPress, onLoad, onShow } from '@dcloudio/uni-app'
 import HomePane from '@/components/HomePane.vue'
 import BoxPane from '@/components/BoxPane.vue'
 import MinePane from '@/components/MinePane.vue'
 import TabBar from '@/components/TabBar.vue'
-import GoalManager from '@/components/GoalManager.vue'
-import HistoryPane from '@/components/HistoryPane.vue'
-import MonthlyReportPane from '@/components/MonthlyReportPane.vue'
-import WeeklyPane from '@/components/WeeklyPane.vue'
-import QuotesPane from '@/components/QuotesPane.vue'
 import HistoryReminderDialog from '@/components/HistoryReminderDialog.vue'
-import AdvancedSettings from '@/components/AdvancedSettings.vue'
-import SettingsPage from '@/components/SettingsPage.vue'
-import LoginPage from '@/components/LoginPage.vue'
-import ProfilePage from '@/components/ProfilePage.vue'
-import AboutPage from '@/components/AboutPage.vue'
-import FeedbackPage from '@/components/FeedbackPage.vue'
+import PrivacyGate from '@/components/PrivacyGate.vue'
 import { useCultivationStore } from '@/stores/cultivation'
 import { useGoalsStore } from '@/stores/goals'
 import { useHistoryStore } from '@/stores/history'
@@ -25,25 +15,12 @@ import { useThemeStore } from '@/stores/theme'
 import { useAuthStore } from '@/stores/auth'
 import { markExported, takeDailyRemind } from '@/logic/history-remind'
 import { exportTextFile } from '@/utils/transfer'
+import { runBackHandlers } from '@/utils/back-guard'
 import { toast } from '@/utils/ui'
 
 type TabKey = 'home' | 'box' | 'mine'
-type SubPage =
-  | ''
-  | 'goals'
-  | 'history'
-  | 'report'
-  | 'weekly'
-  | 'quotes'
-  | 'advanced'
-  | 'settings'
-  | 'login'
-  | 'profile'
-  | 'about'
-  | 'feedback'
 
 const tab = ref<TabKey>('home')
-const sub = ref<SubPage>('')
 
 const cultivation = useCultivationStore()
 const goals = useGoalsStore()
@@ -72,11 +49,11 @@ onShow(() => {
 /** 文件名取最早 / 最晚两条记录的时间 */
 function historyFileName(): string {
   const items = history.records
-  if (!items.length) return 'nian-history.json'
+  if (!items.length) return 'nian-历史.json'
   const compact = (s: string) => s.replace(/[-: ]/g, '')
   const newest = items[0].at
   const oldest = items[items.length - 1].at
-  return `nian-history-${compact(oldest)}-${compact(newest)}.json`
+  return `nian-历史-${compact(oldest)}-${compact(newest)}.json`
 }
 
 async function onRemindExport() {
@@ -94,44 +71,73 @@ async function onRemindExport() {
   }
 }
 
+/** 子页统一用路由打开：物理返回键 / 浏览器返回都能逐级退回 */
+function go(url: string) {
+  uni.navigateTo({
+    url,
+    fail: (err: any) => {
+      toast(`打开失败：${err?.errMsg || '未知错误'}`)
+    }
+  })
+}
+
 function openGoals() {
-  sub.value = 'goals'
+  go('/pages/goals/goals')
 }
 function openHistory() {
-  sub.value = 'history'
+  go('/pages/history/history')
 }
 function openReport() {
-  sub.value = 'report'
+  go('/pages/report/report')
 }
 function openWeekly() {
-  sub.value = 'weekly'
+  go('/pages/weekly/weekly')
 }
 function openQuotes() {
-  sub.value = 'quotes'
+  go('/pages/quotes/quotes')
 }
 function openAdvanced() {
-  sub.value = 'advanced'
+  go('/pages/advanced/advanced')
 }
 function openSettings() {
-  sub.value = 'settings'
+  go('/pages/settings/settings')
 }
 function openLogin() {
   tab.value = 'mine'
-  sub.value = 'login'
+  go('/pages/login/login')
 }
 function openProfile() {
   tab.value = 'mine'
-  sub.value = 'profile'
+  go('/pages/profile/profile')
 }
 function openAbout() {
-  sub.value = 'about'
+  go('/pages/about/about')
 }
 function openFeedback() {
-  sub.value = 'feedback'
+  go('/pages/feedback/feedback')
 }
-function closeSub() {
-  sub.value = ''
-}
+
+/**
+ * 物理返回键（App 主页面）：
+ * 1. 先关闭提醒弹框与组件内弹层
+ * 2. 非首页 tab 时回到首页
+ * 3. 已经在首页才允许退出应用
+ * 子页面由各自路由负责返回；小程序不支持拦截返回键，整段会被条件编译移除。
+ */
+// #ifdef APP-PLUS
+onBackPress(() => {
+  if (remindOpen.value) {
+    remindOpen.value = false
+    return true
+  }
+  if (runBackHandlers()) return true
+  if (tab.value !== 'home') {
+    tab.value = 'home'
+    return true
+  }
+  return false
+})
+// #endif
 </script>
 
 <template>
@@ -159,23 +165,14 @@ function closeSub() {
 
     <TabBar v-model="tab" />
 
-    <GoalManager v-if="sub === 'goals'" @back="closeSub" />
-    <HistoryPane v-if="sub === 'history'" @back="closeSub" />
-    <MonthlyReportPane v-if="sub === 'report'" @back="closeSub" />
-    <WeeklyPane v-if="sub === 'weekly'" @back="closeSub" />
-    <QuotesPane v-if="sub === 'quotes'" @back="closeSub" />
-    <AdvancedSettings v-if="sub === 'advanced'" @back="closeSub" />
-    <SettingsPage v-if="sub === 'settings'" @back="closeSub" />
-    <LoginPage v-if="sub === 'login'" @back="closeSub" />
-    <ProfilePage v-if="sub === 'profile'" @back="closeSub" />
-    <AboutPage v-if="sub === 'about'" @back="closeSub" />
-    <FeedbackPage v-if="sub === 'feedback'" @back="closeSub" />
-
     <HistoryReminderDialog
       v-model:visible="remindOpen"
       :count="history.count"
       @confirm="onRemindExport"
     />
+
+    <!-- 首启隐私告知与协议正文 -->
+    <PrivacyGate />
   </view>
 </template>
 

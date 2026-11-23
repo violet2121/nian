@@ -92,7 +92,7 @@ function buildMessage(r: Omit<MonthlyReport, 'message'>): string {
   if (r.goalStreak >= 5) {
     return `连续 ${r.goalStreak} 天不曾间断，这一排红梅都归你 ✿`
   }
-  return `本月修炼 ${r.total} 次，${r.peakLabel}是你的高光时段，继续保持。`
+  return `本月修炼 ${r.total} 次，${r.peakLabel}是你的高频时段，`+`${r.peakLabel==='深夜'?'注意早点休息哦':'继续保持'}。`
 }
 
 function withPercent<T extends { count: number }>(items: T[]): (T & { percent: number })[] {

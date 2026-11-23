@@ -8,6 +8,7 @@ import { useQuotesStore } from '@/stores/quotes'
 import { useThemeStore } from '@/stores/theme'
 import { skinMeta } from '@/theme/skins'
 import { confirmModal, toast } from '@/utils/ui'
+import { openPrivacyDoc } from '@/logic/privacy'
 import { exportTextFile, pickTextFile } from '@/utils/transfer'
 import {
   applyBackup,
@@ -366,6 +367,23 @@ function doClear() {
           <view class="n-row-main">
             <text class="n-row-title">导入用户数据</text>
             <text class="n-row-sub">从备份文件恢复，覆盖当前全部数据</text>
+          </view>
+          <text class="n-arrow">›</text>
+        </view>
+      </view>
+
+      <view class="n-group mt-4">
+        <view class="n-row" @tap="openPrivacyDoc('privacy')">
+          <view class="n-row-main">
+            <text class="n-row-title">隐私政策</text>
+            <text class="n-row-sub">我们收集哪些信息、如何保护</text>
+          </view>
+          <text class="n-arrow">›</text>
+        </view>
+        <view class="n-row" @tap="openPrivacyDoc('agreement')">
+          <view class="n-row-main">
+            <text class="n-row-title">用户协议</text>
+            <text class="n-row-sub">服务说明与使用规范</text>
           </view>
           <text class="n-arrow">›</text>
         </view>

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useAuthStore } from '@/stores/auth'
-import { buildQrLoginUrl, randomState, detectPlatform } from '@/logic/auth'
+import { buildQrLoginUrl, randomState } from '@/logic/auth'
+import { hasConsent, requestConsent } from '@/logic/privacy'
 import { toast } from '@/utils/ui'
 import AppIcon from '@/components/ui/AppIcon.vue'
 
@@ -12,7 +13,13 @@ const showAvatar = computed(() => !!auth.avatarUrl && auth.avatarUrl !== badAvat
 const emit = defineEmits<{ (e: 'back'): void }>()
 
 const auth = useAuthStore()
-const isMp = detectPlatform() === 'mp-weixin'
+/** 是否小程序端：编译期确定，供模板条件使用 */
+const isMp = (() => {
+  // #ifdef MP-WEIXIN
+  return true
+  // #endif
+  return false
+})()
 
 // H5 扫码登录：state 用于防 CSRF，二维码过期后需刷新
 const qrState = ref(randomState())
@@ -51,6 +58,10 @@ function fillDemo() {
 }
 
 async function doLogin() {
+  if (!hasConsent()) {
+    requestConsent('登录前需同意隐私政策')
+    return
+  }
   await auth.login()
   // 首次登录没有昵称：留在本页完善资料；已有资料直接回到「我的」
   if (auth.loggedIn && auth.nickname) emit('back')
@@ -61,6 +72,10 @@ function doLogout() {
 }
 
 async function submitAccount() {
+  if (!hasConsent()) {
+    requestConsent('登录或注册前需同意隐私政策')
+    return
+  }
   const acc = account.value.trim()
   // 内置演示账号：不校验密码规则，也不请求云端
   if (acc === 'admin') {

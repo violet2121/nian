@@ -32,11 +32,10 @@ export interface GoalTemplate {
 /** 快速选择模板（按 type 分组展示） */
 export const GOAL_TEMPLATES: GoalTemplate[] = [
   { type: 'habit', name: '熬夜', mantra: '早睡，是最好的修行' },
+  { type: 'habit', name: '拖延', mantra: '此刻就做，不待明日' },
   { type: 'habit', name: '甜食', mantra: '戒一口甜，留一分清明' },
   { type: 'habit', name: '赖床', mantra: '醒来即起，莫负晨光' },
   { type: 'habit', name: '打游戏', mantra: '一局之后，便是山海' },
-  { type: 'habit', name: '刷视频', mantra: '放下手机，回到此刻' },
-  { type: 'habit', name: '拖延', mantra: '此刻就做，不待明日' },
   { type: 'goal', name: '读书', mantra: '每日一页，亦是修行' },
   { type: 'goal', name: '健身', mantra: '一滴汗，一分道心' },
   { type: 'goal', name: '背单词', mantra: '词汇即符咒，日渐成篇' },

@@ -5,12 +5,16 @@ import { WX_LOGIN_CONFIG } from '@/config'
 
 export type LoginPlatform = 'h5' | 'mp-weixin' | 'app'
 
-/** 判断当前运行平台（运行时判定，与 utils/transfer.ts 保持一致） */
+/** 当前运行平台：编译期确定，避免真机调试等环境下的运行时误判 */
 export function detectPlatform(): LoginPlatform {
-  const g = globalThis as any
-  if (g.wx && typeof g.wx.login === 'function') return 'mp-weixin'
-  if (g.plus) return 'app'
-  return 'h5'
+  let platform: LoginPlatform = 'h5'
+  // #ifdef MP-WEIXIN
+  platform = 'mp-weixin'
+  // #endif
+  // #ifdef APP-PLUS
+  platform = 'app'
+  // #endif
+  return platform
 }
 
 /** 生成一次性 state，用于防 CSRF（后端应校验回传的 state） */

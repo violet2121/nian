@@ -5,6 +5,7 @@ import { useCultivationStore } from '@/stores/cultivation'
 import { useAuthStore } from '@/stores/auth'
 import { requestUpdate } from '@/logic/update'
 import { toast } from '@/utils/ui'
+import { useBackGuard } from '@/utils/back-guard'
 import AppIcon from '@/components/ui/AppIcon.vue'
 
 const emit = defineEmits<{
@@ -29,6 +30,15 @@ const showAvatar = computed(() => !!auth.avatarUrl && auth.avatarUrl !== badAvat
 const contactOpen = ref(false)
 const qrViewerOpen = ref(false)
 const CONTACT_EMAIL = 'contact@example.com'
+
+/* 返回键优先关闭二维码 / 全屏查看 */
+useBackGuard(
+  () => contactOpen.value || qrViewerOpen.value,
+  () => {
+    qrViewerOpen.value = false
+    contactOpen.value = false
+  }
+)
 
 function copyEmail() {
   uni.setClipboardData({
@@ -134,7 +144,7 @@ function onProfile() {
           <text class="n-arrow">›</text>
         </view>
         <!-- #ifndef H5 -->
-        <view class="n-row" @tap="requestUpdate">
+        <!-- <view class="n-row" @tap="requestUpdate">
           <view class="n-row-icon">
             <AppIcon name="update" :size="18" tone="accentDeep" />
           </view>
@@ -143,7 +153,7 @@ function onProfile() {
             <text class="n-row-sub">v1.0.0</text>
           </view>
           <text class="n-arrow">›</text>
-        </view>
+        </view> -->
         <!-- #endif -->
         <view class="n-row" @tap="contactOpen = true">
           <view class="n-row-icon">

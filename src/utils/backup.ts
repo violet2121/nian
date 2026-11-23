@@ -23,11 +23,11 @@ interface BackupPayload {
   data: BackupData
 }
 
-/** 导出文件名：nian-backup-20261118-2249.json */
+/** 导出文件名：nian-用户数据-20261118-2249.json */
 export function backupFileName(): string {
   const d = new Date()
   const p = (n: number) => String(n).padStart(2, '0')
-  return `nian-backup-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.json`
+  return `nian-用户数据-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.json`
 }
 
 export function buildBackup(): string {

@@ -10,6 +10,7 @@ import { skinOrder, skinMeta } from '@/theme/skins'
 import { colorOf as quoteColor } from '@/logic/quotes'
 import type { SkinId } from '@/theme/types'
 import AppIcon from '@/components/ui/AppIcon.vue'
+import { useBackGuard } from '@/utils/back-guard'
 
 const emit = defineEmits<{ (e: 'open-goals'): void; (e: 'open-advanced'): void }>()
 
@@ -281,10 +282,24 @@ function act(delta: number, side: 'plus' | 'minus', id?: string, label?: string)
   }, 950)
 }
 
-/** 目标侧：点圆圈任意空白处即给「内功」+1；心魔侧只有一个按钮时整圆可点 */
+/**
+ * 点圆圈空白处：
+ * - 该侧只有一个按钮时，默认触发这个唯一按钮的计分（不用精准点到按钮）
+ * - 没有唯一按钮（0 个或多个）时，沿用系统默认目标 / 心魔
+ */
 function onOrbTap(side: 'minus' | 'plus') {
   if (side === 'plus') {
+    const only = goalBubbles.value.length === 1 ? goalBubbles.value[0] : null
+    if (only) {
+      act(1, 'plus', only.key, only.name.slice(0, 3) + '+1')
+      return
+    }
     act(1, 'plus', goals.inner.id, goals.inner.name + '+1')
+    return
+  }
+  const only = habitBubbles.value.length === 1 ? habitBubbles.value[0] : null
+  if (only) {
+    act(-1, 'minus', only.key, only.name.slice(0, 3) + '−1')
     return
   }
   // 心魔侧空白处：默认记在系统心魔「心魔」上，−1
@@ -293,6 +308,14 @@ function onOrbTap(side: 'minus' | 'plus') {
 
 /* ---------------- 皮肤切换 ---------------- */
 const themeOpen = ref(false)
+
+/* 返回键优先关闭主题切换气泡 */
+useBackGuard(
+  () => themeOpen.value,
+  () => {
+    themeOpen.value = false
+  }
+)
 function toggleTheme() {
   themeOpen.value = !themeOpen.value
 }

@@ -52,7 +52,7 @@ async function onDownload() {
   exporting.value = true
   try {
     const mode = await exportTextFile(
-      `nian-monthly-${month.value}.csv`,
+      `nian-月报-${month.value}.csv`,
       buildMonthlyCsv(report.value),
       'text/csv;charset=utf-8'
     )
@@ -174,7 +174,7 @@ async function onDownload() {
     <!-- 下载按钮固定在底部，中间内容独立滚动 -->
     <view v-if="report.total" class="footer">
       <view class="download-btn" :class="{ 'is-busy': exporting }" @tap="onDownload">
-        {{ exporting ? '正在生成…' : '下载本月月报（CSV）' }}
+        {{ exporting ? '正在生成…' : '下载本月月报' }}
       </view>
       <text class="download-tip">
         CSV 可用 Excel / WPS / Numbers 打开；小程序端会以文件形式分享，可先保存到聊天再打开。

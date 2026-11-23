@@ -7,6 +7,7 @@ export const AVATAR_MAX_BYTES = 200 * 1024
 /** 压缩后的最大边长（像素），头像够用且能显著减小体积 */
 const MAX_DIMENSION = 512
 
+// #ifndef H5
 function getFileSize(filePath: string): Promise<number> {
   return new Promise<number>((resolve) => {
     uni.getFileInfo({
@@ -28,7 +29,9 @@ function uniCompress(src: string, quality: number): Promise<string | null> {
     })
   })
 }
+// #endif
 
+// #ifdef H5
 /* ---------------- H5 ---------------- */
 function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise<HTMLImageElement>((resolve, reject) => {
@@ -88,6 +91,7 @@ async function h5CompressAvatar(src: string): Promise<File | string> {
     return src
   }
 }
+// #endif
 
 /**
  * 压缩头像：返回文件路径（小程序 / App）或 File（H5）。
@@ -114,6 +118,7 @@ export async function compressAvatar(src: string): Promise<string | File> {
   // #endif
 }
 
+// #ifndef H5
 /** 读取本地文件为 base64 data URL（小程序 / App），失败返回空串 */
 function readAsDataUrl(filePath: string): Promise<string> {
   return new Promise((resolve) => {
@@ -140,6 +145,7 @@ function readAsDataUrl(filePath: string): Promise<string> {
     }
   })
 }
+// #endif
 
 /**
  * 把选中的头像压缩后转成 data URL，作为本地持久缓存。
