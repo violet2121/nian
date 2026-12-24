@@ -1,0 +1,74 @@
+name: 问题反馈
+description: 报告一个可以复现的问题（渲染异常、交互失效、数据异常等）
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈。请尽量把下面的信息填完整，缺信息的问题很难定位。
+        如果是隐私相关或有安全影响的问题，请不要开公开 issue。
+
+  - type: dropdown
+    id: platform
+    attributes:
+      label: 运行端
+      options:
+        - H5（浏览器）
+        - 微信小程序
+        - App（Android）
+        - App（iOS）
+    validations:
+      required: true
+
+  - type: input
+    id: env
+    attributes:
+      label: 环境版本
+      description: 浏览器 / 微信 / 系统版本，例如 Chrome 131、微信 8.0.50、Android 14
+      placeholder: Chrome 131 / macOS 15
+    validations:
+      required: false
+
+  - type: input
+    id: commit
+    attributes:
+      label: 对应提交
+      description: 出现问题的版本。填写提交号或直接写 main 最新
+      placeholder: e9785bd
+    validations:
+      required: false
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      description: 从打开应用开始，一步步写清楚点了哪里
+      placeholder: |
+        1. 首页点「+1」
+        2. 进入修行录
+        3. 列表没有新增记录
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期望结果
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际结果
+      description: 有报错请贴完整错误信息；控制台报错比截图更有用
+    validations:
+      required: true
+
+  - type: textarea
+    id: extra
+    attributes:
+      label: 补充信息
+      description: 截图、录屏、是否只在特定皮肤（暖疗 / 白金）或演示模式下出现
+    validations:
+      required: false
