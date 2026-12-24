@@ -136,4 +136,4 @@ In production, configure them in the uniCloud console only; the local `wx.local.
 
 ## License
 
-[LGPL-3.0](./LICENSE)
+[AGPL-3.0](./LICENSE): distributing a modified version requires open source, and so does running it as a network service (including the H5 build).

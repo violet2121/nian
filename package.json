@@ -2,6 +2,7 @@
   "name": "nian",
   "version": "1.0.0",
   "description": "一念之间 · 修仙打卡（H5 / App / 微信小程序）",
+  "license": "AGPL-3.0-only",
   "scripts": {
     "dev": "uni",
     "dev:mp-weixin": "uni -p mp-weixin",

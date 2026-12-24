@@ -140,4 +140,4 @@ cp .env.example .env.local   # 再填真实值；.env.local 不会提交
 
 ## 许可证
 
-[LGPL-3.0](./LICENSE)
+[AGPL-3.0](./LICENSE)：分发修改版必须开源；把它部署成在线服务（含 H5）同样需要向使用者提供源码。
